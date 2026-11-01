@@ -115,16 +115,24 @@ test('reasoning exhaustion uses one action-only retry without changing session e
   assert.ok(ui.lines.some(s=>s.includes('thinking off')));
 });
 
-test("a truncated call that arrives as unparseable JSON (LM Studio) gets the same coaching", async () => {
+test("a truncated write_file (LM Studio) saves its prefix and asks for the next append part", async () => {
   const provider = scriptedProvider([
-    { content: "", toolCalls: [{ id: "c1", name: "write_file", args: {}, rawArgs: '{"path": "a.js", "content": "....', parseError: "invalid JSON" }], truncated: true },
+    { content: "", toolCalls: [{ id: "c1", name: "write_file", args: {}, rawArgs: '{"path": "a.js", "content": "const value = 1;\\nconst next = ', parseError: "invalid JSON" }], truncated: true },
+    { content: "", toolCalls: [{ id: "c2", name: "write_file", args: { path: "a.js", content: "value + 1;\n", append: true } }] },
     { content: "ok", toolCalls: [] },
   ]);
   const agent = makeAgent(provider, fakeUi());
   await agent.runTurn("build it");
   const toolMsg = provider.seen[1].find((m) => m.role === "tool");
   assert.ok(toolMsg);
-  assert.match(toolMsg.content, /^Error: Your tool call was cut off by the output limit of 2000 tokens/);
+  assert.match(toolMsg.content, /cut off by the output limit of 2000 tokens/);
+  assert.match(toolMsg.content, /Continue with write_file/);
+  assert.match(toolMsg.content, /append/);
+  assert.match(toolMsg.content, /do not resend/);
+  assert.equal(
+    fs.readFileSync(path.join(agent.toolCtx.workspace, "a.js"), "utf8"),
+    "const value = 1;\nconst next = value + 1;\n"
+  );
 });
 
 test('repeated reasoning exhaustion extends a bounded recovery interval then restores effort',async()=>{

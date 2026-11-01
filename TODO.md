@@ -30,7 +30,8 @@
   tier-1 eviction then a hand-over-notes compaction (7.5k → 2.1k tokens) on LM Studio, five
   compactions on Ollama; both finished the build with the plan intact. Headless logs show the tier.
 - [x] **Cut-off tool calls are coached** — an oversized write_file that overflows the output cap
-  now gets "not executed, write it in parts" instead of a generic "continue".
+  now gets "not executed, write it in parts" instead of a generic "continue"; `write_file` has an
+  `append` mode, and a truncated LM Studio call saves its generated prefix instead of losing it.
 
 ## Outstanding
 - [ ] **Human pass on the terminal TUI** — puppet-tested and the web twin is visually verified, but

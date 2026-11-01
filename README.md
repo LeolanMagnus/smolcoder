@@ -196,7 +196,7 @@ Local models are free and private, but they give you less to work with. The cont
 - **It tidies up as it goes, not just before the window fills.** Once a large file is written, its body is dropped from the conversation immediately — the code is on disk and can be re-read. Old file reads and command output are cleared next. Only then does it ask the model for a short handover. Your request and the checklist are never summarized away.
 - **It keeps the plan outside the conversation.** The to-do list and the notes for the current step live in smolcoder itself, so they survive any summary. If a long run has no plan, the agent is reminded once to make one; step text is kept short.
 - **It uses the waiting time.** While a long command runs, the same model can prepare that handover in the background. Coding always comes first.
-- **It recovers from hiccups.** A stalled stream, a cut-off reply or a tool call that keeps failing gets retried or stopped with a clear message.
+- **It recovers from hiccups.** A stalled stream, a cut-off reply or a tool call that keeps failing gets retried or stopped with a clear message. Large files are written in appendable parts, and a cut-off write keeps what it already generated instead of starting over.
 
 The full mechanics are in [docs/how-it-works.md](docs/how-it-works.md): the context budget, compaction, planning, checks, and how this compares with other agents.
 

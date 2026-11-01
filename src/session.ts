@@ -59,9 +59,9 @@ export { MODE_ORDER };
 
 // ---- model selection helpers (shared with the headless path) --------------
 
-/** Output budget scales with the window: big windows can afford whole-file
- * writes (a single write_file's JSON must fit in the output), tiny windows
- * must stay conservative. */
+/** Output budget scales with the window: each write part's JSON must fit in
+ * the reply, and large files continue through write_file "append": true.
+ * Tiny windows must stay conservative. */
 export function outputBudget(window: number): number {
   return Math.max(128, Math.min(8192, Math.floor(window / 4)));
 }

@@ -86,6 +86,8 @@ Eviction aims for 60% to create headroom. The handover combines **harness-record
 
 File reads return contiguous, context-sized pages with an accurate continuation line. Recent command records retain exit outcomes rather than entire inline scripts. The repeated-read guard counts evidence still present in the model's context: refetching data removed by compaction is allowed. Repeated retained observations trigger coaching, then acceptance feedback when configured or a recoverable stop. Model-written summaries and checkpoints remain advisory; current files and tool results take precedence.
 
+Large files do not have to fit in one reply. `write_file` accepts `append: true`, so the model creates the first part and adds later parts without resending earlier text. When a write still overflows the cap and the backend streamed its partial arguments, the harness saves the generated prefix if appending cannot destroy existing content, then asks for the next part. This keeps a long plan document or module from being regenerated from scratch.
+
 Failed edits return a bounded source range and continuation arguments. Bash pipelines preserve upstream failure codes, and long command logs retain both their beginning and final error details. These checks keep verification failures visible to the model.
 
 `/compact` forces compaction even below the automatic threshold. A window that cannot hold the remaining instructions and requests produces an actionable error. Summaries are lossy, and the facts section is bounded: keep steps concise, retain project conventions in `AGENTS.md`, and re-read source files when exact code matters.

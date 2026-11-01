@@ -16,6 +16,7 @@ import {
   ToolContext,
 } from "./tools/index";
 import { ensureMcpStarted, mcpNeedsStart, mcpSpecsFor, takeMcpNotes } from "./mcp";
+import { recoverTruncatedWriteArgs } from "./tools/fs-tools";
 import { AgentUI } from "./ui";
 import { c, fmtDuration } from "./util";
 import { commandEscapesWorkspace } from "./sandbox";
@@ -472,7 +473,7 @@ export class Agent {
               ? `[Your reasoning used the entire output limit (${this.provider.maxOutputTokens} tokens) and produced no answer. Do not re-derive everything — reply now with your next tool call or a brief answer.]`
               : noContent
                 ? `[${this.truncatedCallHint()}]`
-                : `[Your reply was cut off by the output length limit of ${this.provider.maxOutputTokens} tokens. Continue where you left off. If a file was too large for one write_file call, split the content into separate files — writing the same path again replaces it completely.]`;
+                : `[Your reply was cut off by the output length limit of ${this.provider.maxOutputTokens} tokens. Continue where you left off. For a large file, do not restart: add only the next part with write_file {"path": "...", "append": true, "content": "..."}; writing the same path without append replaces it completely.]`;
             this.messages.push({ role: "user", content: nudgeText });
             continue;
           }
@@ -524,13 +525,25 @@ export class Agent {
           let observedOutput: string | undefined;
           const callStarted = Date.now();
           if (this.toolCtx.mcpImages) this.toolCtx.mcpImages.length = 0;
+          if (call.parseError && result.truncated && call.name === "write_file") {
+            // LM Studio streams partial arguments, so a write cut off by the
+            // output cap arrives as unparseable JSON. The generated prefix is
+            // still useful: save it and ask for the next part instead of
+            // making the model regenerate the whole file.
+            const recovered = recoverTruncatedWriteArgs(this.toolCtx.workspace, call.rawArgs);
+            if (recovered) {
+              call.args = recovered;
+              call.salvaged = true;
+              delete call.parseError;
+            }
+          }
           if (call.parseError) {
             // LM Studio streams the partial arguments of a cut-off call, so
             // the overflow surfaces here as unparseable JSON.
             output = result.truncated
               ? `Error: ${this.truncatedCallHint()}`
               : `Error: your tool call arguments could not be parsed (${call.parseError}). Send the arguments as a single JSON object, e.g. {"path": "src/app.js"}.`;
-          } else if (result.truncated) {
+          } else if (result.truncated && !call.salvaged) {
             output = `Error: ${this.truncatedCallHint()}`;
           } else if (!this.tools.some((t) => t.name === call.name)) {
             // HARD mode enforcement. The schemas sent to the model are only
@@ -551,6 +564,11 @@ export class Agent {
                 this.ctxMgr.prepareBackground(this.messages.slice(0, end), this.tools, this.provider, this.compactState());
               }
               output = await this.gateAndExecute(call.name, call.args, signal);
+              if (call.salvaged && !output.startsWith("Error")) {
+                output +=
+                  `\n[This write was cut off by the output limit of ${this.provider.maxOutputTokens} tokens; only the generated prefix was saved. ` +
+                  `Continue with write_file {"path": ${JSON.stringify(call.args.path)}, "append": true, "content": "the next part"} — do not resend the saved text.]`;
+              }
               observedOutput = output; // fingerprint real evidence before coaching/reminders
               toolCallsThisTurn++;
               stats.toolCalls++;
@@ -747,7 +765,7 @@ export class Agent {
     return (
       `Your tool call was cut off by the output limit of ${cap} tokens, so it was NOT executed and nothing was saved. ` +
       `Send smaller calls: write the file in parts of at most ~${part} tokens — write_file with the first part, ` +
-      `then edit_file to append each next part (old_text = the last line you wrote, new_text = that line followed by the next part) — ` +
+      `then write_file with "append": true for each next part (content = only the new part; never resend earlier text) — ` +
       `or split the code across several smaller files.`
     );
   }

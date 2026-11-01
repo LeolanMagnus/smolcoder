@@ -141,12 +141,13 @@ export function buildToolSpecs(mode: Mode): ToolSpec[] {
     {
       name: "write_file",
       description:
-        'Create a new file or completely overwrite an existing one. Example: {"path": "src/new.js", "content": "..."}. Parent folders are created automatically. To change part of an existing file, prefer edit_file.',
+        'Create a new file, completely overwrite one, or append with "append": true. Example: {"path": "src/new.js", "content": "..."}. For a file longer than ~150 lines, write it in parts: create it with the first part, then add each next part with {"path": "src/new.js", "append": true, "content": "..."} and never resend earlier parts. Appended content is added exactly as given, so include a leading newline when the next part starts on a new line. Parent folders are created automatically. To change part of an existing file, prefer edit_file.',
       parameters: {
         type: "object",
         properties: {
           path: { type: "string", description: "File path relative to the workspace" },
-          content: { type: "string", description: "The full file content" },
+          content: { type: "string", description: "The content to write (or the next part to append)" },
+          append: { type: "boolean", description: "Append to the end of the file instead of replacing it (optional; use for the second and later parts of a large file)" },
         },
         required: ["path", "content"],
       },

@@ -8,6 +8,9 @@ export interface ToolCall {
   args: Record<string, any>;
   rawArgs?: string;
   parseError?: string;
+  /** Set when the harness recovered a cut-off write_file from its partial
+   * arguments. Its args now describe the part that was saved. */
+  salvaged?: boolean;
 }
 
 /** An image attached to a user turn. The bytes stay on disk and are read into

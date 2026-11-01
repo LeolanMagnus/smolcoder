@@ -116,14 +116,99 @@ export function writeFile(root: string, args: any): string {
   if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) {
     return `Error: "${args.path}" is an existing folder; cannot write a file there.`;
   }
+  const append =
+    args.append === true ||
+    args.append === "true" ||
+    String(args.mode ?? "").toLowerCase() === "append";
+  if (append && args.content.length === 0) {
+    return 'Error: append needs content. Example: {"path": "notes.txt", "append": true, "content": "the next part"}';
+  }
   const existed = fs.existsSync(abs);
-  const prevLines = existed ? fs.readFileSync(abs, "utf8").split("\n").length : 0;
+  const previous = existed ? fs.readFileSync(abs, "utf8") : "";
+  const prevLines = existed ? previous.split("\n").length : 0;
+  const next = append ? previous + args.content : args.content;
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  fs.writeFileSync(abs, args.content, "utf8");
-  const newLines = args.content.split("\n").length;
-  return existed
-    ? `Overwrote ${args.path} (was ${prevLines} lines, now ${newLines} lines).`
-    : `Created ${args.path} (${newLines} lines).`;
+  fs.writeFileSync(abs, next, "utf8");
+  const newLines = next.split("\n").length;
+  if (!existed) {
+    return `Created ${args.path} (${newLines} lines${append ? "; append created the file" : ""}).`;
+  }
+  return append
+    ? `Appended to ${args.path} (now ${newLines} lines).`
+    : `Overwrote ${args.path} (was ${prevLines} lines, now ${newLines} lines).`;
+}
+
+/** Pull one JSON string value out of a possibly truncated tool-arguments blob.
+ * The model was cut off mid-JSON, so JSON.parse cannot be used; this decoder
+ * handles the escapes that matter and returns what was generated. */
+function jsonStringValue(raw: string, key: string): string | null {
+  const found = new RegExp(`"${key}"\\s*:`).exec(raw);
+  if (!found) return null;
+  let i = found.index + found[0].length;
+  while (i < raw.length && /\s/.test(raw[i])) i++;
+  if (raw[i] !== '"') return null;
+  i++;
+  let out = "";
+  while (i < raw.length) {
+    const ch = raw[i];
+    if (ch === '"') return out;
+    if (ch !== "\\") {
+      out += ch;
+      i++;
+      continue;
+    }
+    const esc = raw[i + 1];
+    if (esc === undefined) break;
+    switch (esc) {
+      case '"': out += '"'; i += 2; break;
+      case "\\": out += "\\"; i += 2; break;
+      case "/": out += "/"; i += 2; break;
+      case "b": out += "\b"; i += 2; break;
+      case "f": out += "\f"; i += 2; break;
+      case "n": out += "\n"; i += 2; break;
+      case "r": out += "\r"; i += 2; break;
+      case "t": out += "\t"; i += 2; break;
+      case "u": {
+        const hex = raw.slice(i + 2, i + 6);
+        if (/^[0-9a-fA-F]{4}$/.test(hex)) {
+          out += String.fromCharCode(parseInt(hex, 16));
+          i += 6;
+        } else {
+          i += 2;
+        }
+        break;
+      }
+      default: out += esc; i += 2; break;
+    }
+  }
+  return out;
+}
+
+/** Recover the generated prefix of a cut-off write_file call. The model may
+ * have spent its whole reply budget on a first part; throwing that part away
+ * makes it start over. Only recover when appending (or creating) is safe, so
+ * a partial overwrite can never destroy an existing file. */
+export function recoverTruncatedWriteArgs(
+  root: string,
+  rawArgs: string | undefined
+): { path: string; content: string; append: true } | null {
+  if (typeof rawArgs !== "string" || !rawArgs) return null;
+  const pathValue = jsonStringValue(rawArgs, "path");
+  const content = jsonStringValue(rawArgs, "content");
+  if (!pathValue || !content) return null;
+  const append =
+    /"append"\s*:\s*(?:true|"true")/i.test(rawArgs) ||
+    /"mode"\s*:\s*"append"/i.test(rawArgs);
+  try {
+    const abs = resolveInWorkspace(root, pathValue);
+    if (fs.existsSync(abs)) {
+      if (fs.statSync(abs).isDirectory()) return null;
+      if (!append && fs.statSync(abs).size > 0) return null;
+    }
+  } catch {
+    return null;
+  }
+  return { path: pathValue, content, append: true };
 }
 
 // ---------------------------------------------------------------------------

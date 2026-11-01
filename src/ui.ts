@@ -266,7 +266,7 @@ export function summarizeArgs(name: string, args: Record<string, any>): string {
       case "read_file":
         return String(args.path ?? "") + (args.offset ? ` from line ${args.offset}` : "");
       case "write_file":
-        return `${args.path} (${String(args.content ?? "").split("\n").length} lines)`;
+        return `${args.path} (${args.append ? "append, " : ""}${String(args.content ?? "").split("\n").length} lines)`;
       case "edit_file":
         return String(args.path ?? "");
       case "list_files":

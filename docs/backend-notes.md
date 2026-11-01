@@ -110,10 +110,11 @@ LM Studio build parses and serves but throws a runtime TypeError on load — a f
 assembled in five pieces under a 3k output cap is where a 27B model starts to slip,
 and a parse check cannot catch runtime errors.) Two things made the runs work at all:
 
-- when a whole-file `write_file` overflows the output cap, the model is told the call
-  was **not executed** and coached to write the file in parts (first part with
-  `write_file`, then `edit_file` appends) — before that coaching existed the model
-  retried the same oversized write three times in a row;
+- when a whole-file `write_file` overflows the output cap, the model is coached to
+  write the file in parts (first part with `write_file`, later parts with
+  `"append": true`). On LM Studio, where partial argument JSON is streamed, the
+  generated prefix is saved and the model is asked to continue it — before that
+  coaching existed the model retried the same oversized write three times in a row;
 - the plan and the hand-over notes are re-injected after every compaction, so the
   model resumes at the right step instead of starting over.
 
