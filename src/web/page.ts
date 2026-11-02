@@ -22,14 +22,14 @@ export const PAGE_HTML = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>smol</title>
+<title>slop</title>
 <link rel="icon" href="${FAVICON}">
 <style>${STYLES}</style>
 </head>
 <body>
 <aside id="side">
   <div class="sidehdr">
-    <div class="brand" role="img" aria-label="smolcoder">${LOGO_TEXT}</div>
+    <div class="brand" role="img" aria-label="slopcoder">${LOGO_TEXT}</div>
     <span class="grow"></span>
     <button class="iconbtn" id="sidecollapse" title="hide sidebar (ctrl+b)">«</button>
   </div>
@@ -46,7 +46,7 @@ export const PAGE_HTML = `<!doctype html>
   </div>
   <div id="logwrap" tabindex="0" role="region" aria-label="Session messages">
     <div id="welcome" hidden>
-      <div id="logo" role="img" aria-label="smolcoder">${LOGO_TEXT}   <span class="coder">coder — web</span></div>
+      <div id="logo" role="img" aria-label="slopcoder">${LOGO_TEXT}   <span class="coder">coder — web</span></div>
       <h1>What are we building?</h1>
       <div class="row"><button class="primary" id="welcomeopen">Open a folder</button></div>
       <div id="recent"></div>

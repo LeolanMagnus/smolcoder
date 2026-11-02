@@ -9,8 +9,8 @@ const os = require("node:os");
 const path = require("node:path");
 
 // Must be set before dist/config is loaded: the flows save hosts for the user.
-const CONFIG = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "smol-net-")), "config.json");
-process.env.SMOLCODER_CONFIG = CONFIG;
+const CONFIG = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "slop-net-")), "config.json");
+process.env.SLOPCODER_CONFIG = CONFIG;
 
 const { loadConfig, saveConfig, updateConfig } = require("../dist/config");
 const { addHost, hostLabel, hostUrls, isPrivateHost, parseAddress, removeHost, renameHost } = require("../dist/hosts");

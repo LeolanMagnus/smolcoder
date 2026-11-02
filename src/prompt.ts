@@ -50,7 +50,7 @@ export function buildSystemPrompt(opts: {
         : "You have full access to files and commands; nothing asks the user for approval.";
 
   return (
-    `You are smolcoder, a coding agent working in the workspace ${opts.workspace} on ${os}. ` +
+    `You are slopcoder, a coding agent working in the workspace ${opts.workspace} on ${os}. ` +
     `Commands run in ${opts.shellLabel} with the workspace as the working directory. ` +
     `File paths are relative to the workspace; you cannot access files outside it. ${modeLine}\n\n` +
     `For multi-step work, first set a short plan of runnable increments; mark each step done as you finish it. The plan survives compaction, and in an interactive session you cannot edit files until a plan is set. Use plan checkpoint to retain exact APIs, errors and your next edit during an investigation. Establish a working entry point early and run the build after wiring modules. ` +

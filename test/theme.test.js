@@ -37,11 +37,11 @@ test("markdownOf('light') is legible ink, not pale-on-white", () => {
 
 test("detectMode uses an explicit override, then the env, then dark", () => {
   assert.equal(detectMode("light"), "light");
-  assert.equal(detectMode(undefined, { SMOLCODER_THEME: "light" }), "light");
+  assert.equal(detectMode(undefined, { SLOPCODER_THEME: "light" }), "light");
   assert.equal(detectMode(undefined, { COLORFGBG: "0;15" }), "light", "COLORFGBG is fg;bg, the background decides");
   assert.equal(detectMode(undefined, { COLORFGBG: "15;0" }), "dark");
   assert.equal(detectMode(undefined, {}), "dark");
-  assert.equal(detectMode("dark", { SMOLCODER_THEME: "light" }), "dark", "explicit override wins");
+  assert.equal(detectMode("dark", { SLOPCODER_THEME: "light" }), "dark", "explicit override wins");
 });
 
 test("the web stylesheet flips its variables for a light system", () => {

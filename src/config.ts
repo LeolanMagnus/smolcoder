@@ -1,4 +1,4 @@
-// User config (~/.smolcoder.json) and the data directory (~/.smolcoder/) that
+// User config (~/.slopcoder.json) and the data directory (~/.slopcoder/) that
 // holds saved web sessions and the workspace list. Shared by the CLI entry
 // point, the session loop and the web hub.
 
@@ -8,10 +8,10 @@ import * as path from "path";
 import { Effort } from "./providers/types";
 import { Mode, normalizeMode } from "./tools/index";
 
-// SMOLCODER_CONFIG points tests at a scratch file so they never touch the
+// SLOPCODER_CONFIG points tests at a scratch file so they never touch the
 // real one.
-export const CONFIG_PATH = process.env.SMOLCODER_CONFIG || path.join(os.homedir(), ".smolcoder.json");
-export const DATA_DIR = path.join(os.homedir(), ".smolcoder");
+export const CONFIG_PATH = process.env.SLOPCODER_CONFIG || path.join(os.homedir(), ".slopcoder.json");
+export const DATA_DIR = path.join(os.homedir(), ".slopcoder");
 
 /** Another machine that serves models, added from the model picker. */
 export interface SavedHost {

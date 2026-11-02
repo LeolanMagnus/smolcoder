@@ -7,8 +7,8 @@ const fs = require("fs");
 const http = require("http");
 const os = require("os");
 const path = require("path");
-// Keep the real ~/.smolcoder.json (and any configured MCP servers) out of tests.
-process.env.SMOLCODER_CONFIG = path.join(os.tmpdir(), `smolcoder-test-config-${process.pid}.json`);
+// Keep the real ~/.slopcoder.json (and any configured MCP servers) out of tests.
+process.env.SLOPCODER_CONFIG = path.join(os.tmpdir(), `slopcoder-test-config-${process.pid}.json`);
 const { classifyUpload, extOf, renderAttachmentsForModel, safeName, IMAGE_TOKENS, MAX_TEXT_BYTES } = require("../dist/attachments");
 const { toWire: ollamaWire } = require("../dist/providers/ollama");
 const { toWire: lmWire } = require("../dist/providers/lmstudio");
@@ -52,7 +52,7 @@ test("uploads: names are sanitized, kinds classified, unusable files refused", (
 });
 
 test("model rendering: text files are inlined, images become vision input or a note", () => {
-  const dir = tmp("smol-att-");
+  const dir = tmp("slop-att-");
   const txt = path.join(dir, "a.txt");
   fs.writeFileSync(txt, "hello ```world```");
   const img = path.join(dir, "b.png");
@@ -72,7 +72,7 @@ test("model rendering: text files are inlined, images become vision input or a n
 });
 
 test("ollama and lm studio wire formats carry the image bytes and skip missing files", () => {
-  const dir = tmp("smol-wire-");
+  const dir = tmp("slop-wire-");
   const img = path.join(dir, "c.png");
   fs.writeFileSync(img, PNG);
   const b64 = PNG.toString("base64");
@@ -97,7 +97,7 @@ test("context gauge counts images and lm studio listings report vision", () => {
 });
 
 test("agent: a turn with attachments sends the file text and the images to the provider", async (t) => {
-  const dir = tmp("smol-agent-");
+  const dir = tmp("slop-agent-");
   const ws = path.join(dir, "ws");
   fs.mkdirSync(ws);
   const txt = path.join(dir, "notes.txt");
@@ -218,7 +218,7 @@ function fakeFactory(seen) {
 }
 
 test("hub: uploads are stored, served, attached to a message, and removed with the session", async () => {
-  const dataDir = tmp("smol-up-");
+  const dataDir = tmp("slop-up-");
   const ws = path.join(dataDir, "proj");
   fs.mkdirSync(ws);
   const seen = [];

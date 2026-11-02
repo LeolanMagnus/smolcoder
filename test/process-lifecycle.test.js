@@ -10,7 +10,7 @@ const alive=pid=>{try{process.kill(pid,0);return true;}catch{return false;}};
 
 for(const background of [false,true])test(`${background?'task stop':'command cancellation'} closes background descendants and inherited pipes`,async t=>{
   if(!/bash/.test(pickShell().exe)){t.skip('This regression uses bash background syntax');return;}
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'smol-process-'));
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'slop-process-'));
   let pid;
   t.after(()=>{if(pid&&alive(pid))killTree(pid);fs.rmSync(root,{recursive:true,force:true});});
   fs.writeFileSync(path.join(root,'worker.cjs'),"require('fs').writeFileSync('worker.pid',String(process.pid)); setInterval(()=>{},1000);");

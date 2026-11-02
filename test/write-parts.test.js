@@ -6,7 +6,7 @@ const path = require('node:path');
 const { writeFile, recoverTruncatedWriteArgs } = require('../dist/tools/fs-tools');
 
 function tempDir(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smol-write-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slop-write-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }

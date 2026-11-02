@@ -78,7 +78,7 @@ const DEFAULT_TIMEOUT_MS = 120_000;
  * Windows taskkill cannot find descendants after their shell has exited. */
 export function managedCommand(shell: ShellInfo, command: string): string {
   return /(?:^|[\\/])bash(?:\.exe)?$/.test(shell.exe)
-    ? `${command}\n__smol_command_status=$?\nwait\nexit "$__smol_command_status"`
+    ? `${command}\n__slop_command_status=$?\nwait\nexit "$__slop_command_status"`
     : command;
 }
 

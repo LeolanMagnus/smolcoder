@@ -1,6 +1,6 @@
 # Backend notes and benchmarks
 
-Measurements and tuning notes behind smolcoder's Ollama and LM Studio support. Numbers are from one machine and one model, so treat them as a guide rather than gospel.
+Measurements and tuning notes behind slopcoder's Ollama and LM Studio support. Numbers are from one machine and one model, so treat them as a guide rather than gospel.
 
 ## Backend notes: Ollama vs LM Studio
 
@@ -23,7 +23,7 @@ harness sends and from load settings:
   supports some of them and a value the model lacks is silently replaced by the
   model's *default* — which for current qwen3.x builds is **xhigh**, the maximum.
   Asking for `high` therefore produced 8,000-token thinking bursts before single
-  tool calls. smolcoder now reads the model's supported levels and default from
+  tool calls. slopcoder now reads the model's supported levels and default from
   `/api/v1/models`, sends `none` for `off` (measured: fully disables thinking), and
   snaps other levels to the nearest one the model has (`high` → `medium` on qwen;
   ties go to the cheaper level). The status line shows the mapping (`high → medium`,
@@ -43,14 +43,14 @@ harness sends and from load settings:
   Prompt caching works on both (only the new tail of the prompt is processed).
 - **Ollama keeps the model resident** for 30 minutes between calls (its own default
   unloads after 5 min — a long approval pause used to cost a 10–20 s reload).
-  Override with `SMOLCODER_KEEP_ALIVE=1h`.
+  Override with `SLOPCODER_KEEP_ALIVE=1h`.
 - **Reasoning traces are not replayed** for finished turns (the qwen templates drop
   them anyway); only the current turn's traces travel with the tool loop. On a
   thinking model this is the largest single prompt-size saving.
 
 ## End-to-end: the same Minecraft build on both backends
 
-One headless run each (`smol -p "<prompt>" --mode auto --effort off`), same
+One headless run each (`slop -p "<prompt>" --mode auto --effort off`), same
 model weights, same prompt (procedural voxel terrain, first-person controls, block
 place/remove, three.js from a CDN, then serve it). Nobody typed "continue".
 

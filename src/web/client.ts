@@ -586,7 +586,7 @@ function removeWorkspace(w) {
 function renderCrumb() {
   const c = $("crumb");
   c.innerHTML = "";
-  if (!active) { c.appendChild(el("span", "ws", "smolcoder")); c.title = ""; return; }
+  if (!active) { c.appendChild(el("span", "ws", "slopcoder")); c.title = ""; return; }
   const info = sessInfo.get(active.sid);
   c.appendChild(el("span", "ws", info ? info.wsname : ""));
   c.appendChild(el("span", "sep", "›"));
@@ -597,7 +597,7 @@ function renderTitle() {
   let busy = false, waiting = false;
   for (const s of sessInfo.values()) { if (s.status === "busy" || s.status === "starting") busy = true; if (s.status === "waiting") waiting = true; }
   const info = active && sessInfo.get(active.sid);
-  document.title = (waiting ? "⚠ " : busy ? "● " : "") + (info ? (info.title || info.wsname) + " · " : "") + "smol";
+  document.title = (waiting ? "⚠ " : busy ? "● " : "") + (info ? (info.title || info.wsname) + " · " : "") + "slop";
 }
 function renderWelcome() {
   const w = $("welcome");
@@ -668,8 +668,8 @@ $("fspath").onkeydown = (e) => { if (e.key === "Enter") browse($("fspath").value
 $("fsopen").onclick = () => openFolder(fsState.path);
 
 // ---- right panel: browser + terminal tabs ---------------------------------
-let panelWidth = Math.max(300, Number(ls.get("smol.panel.w")) || 520);
-function panelKey(v) { return "smol.panel." + v.sid; }
+let panelWidth = Math.max(300, Number(ls.get("slop.panel.w")) || 520);
+function panelKey(v) { return "slop.panel." + v.sid; }
 function savePanel(v) {
   ls.set(panelKey(v), JSON.stringify({ open: v.panelOpen, active: v.activeTab, tabs: v.tabs.filter((t) => t.kind === "browser").map((t) => ({ kind: "browser", url: t.url })) }));
 }
@@ -892,7 +892,7 @@ $("panelgrip").onmousedown = (e) => {
   e.preventDefault();
   document.body.classList.add("dragging");
   const move = (ev) => { panelWidth = Math.min(window.innerWidth * 0.8, Math.max(300, window.innerWidth - ev.clientX)); panelEl.style.width = panelWidth + "px"; };
-  const up = () => { document.body.classList.remove("dragging"); document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up); ls.set("smol.panel.w", String(Math.round(panelWidth))); };
+  const up = () => { document.body.classList.remove("dragging"); document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up); ls.set("slop.panel.w", String(Math.round(panelWidth))); };
   document.addEventListener("mousemove", move);
   document.addEventListener("mouseup", up);
 };
@@ -901,12 +901,12 @@ $("panelgrip").onmousedown = (e) => {
 function setSide(collapsed) {
   sideEl.classList.toggle("collapsed", collapsed);
   $("sidetoggle").hidden = !collapsed;
-  ls.set("smol.side", collapsed ? "1" : "0");
+  ls.set("slop.side", collapsed ? "1" : "0");
 }
 function narrow() { return window.matchMedia("(max-width: 1000px)").matches; }
 $("sidecollapse").onclick = () => setSide(true);
 $("sidetoggle").onclick = () => setSide(false);
-setSide(ls.get("smol.side") === "1" || (narrow() && !!location.hash));
+setSide(ls.get("slop.side") === "1" || (narrow() && !!location.hash));
 
 // ---- input + slash menu ---------------------------------------------------
 let menuIdx = 0;

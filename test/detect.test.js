@@ -69,7 +69,7 @@ test("LM Studio's server port is read from its settings file, wherever its home 
   assert.equal(parseLmStudioServerPort('{"port": 0}'), undefined);
   assert.equal(parseLmStudioServerPort("not json"), undefined);
 
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "smol-lms-"));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "slop-lms-"));
   assert.equal(readLmStudioPort(home), undefined, "no LM Studio installed");
   const write = (dir, port) => {
     fs.mkdirSync(path.join(dir, ".internal"), { recursive: true });

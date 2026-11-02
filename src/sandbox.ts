@@ -130,7 +130,7 @@ function realPathOf(abs: string): string {
 
 /** Both sides are resolved the same way. Resolving only the root made every
  * in-tree path look foreign when the workspace sits behind a symlink — macOS
- * temp folders, or `smol /tmp/project` — and resolving the path also catches
+ * temp folders, or `slop /tmp/project` — and resolving the path also catches
  * a link inside the workspace that leads out of it. */
 function insideWorkspace(root: string, abs: string): boolean {
   const rel = path.relative(normalizeForCompare(realPathOf(path.resolve(root))), normalizeForCompare(realPathOf(path.resolve(abs))));

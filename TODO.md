@@ -1,4 +1,4 @@
-# smolcoder — TODO
+# slopcoder — TODO
 
 ## Done
 - [x] **AGENTS.md memory files** — injected after the system prompt, size-capped (~2k tokens),
@@ -6,10 +6,10 @@
 - [x] **Plan tool** — harness-held checklist (set/done/add/show), TUI + web rendering,
   compaction re-injection, quit-halfway nudge. Proven in real runs on both backends.
 - [x] **Web UI** (`--web`) — TUI twin over SSE, localhost + URL token.
-- [x] **Web UI v2: workspace hub** — `smol --web` from anywhere; a collapsible sidebar of workspaces
+- [x] **Web UI v2: workspace hub** — `slop --web` from anywhere; a collapsible sidebar of workspaces
   and their sessions (status dots, new/close/delete/rename, folder picker), many sessions running side
-  by side, transcripts saved under `~/.smolcoder/sessions/` and resumable after a restart, a second
-  `smol --web` joins the running hub. Right panel with browser tabs (dev-server URLs suggested) and
+  by side, transcripts saved under `~/.slopcoder/sessions/` and resumable after a restart, a second
+  `slop --web` joins the running hub. Right panel with browser tabs (dev-server URLs suggested) and
   streaming terminal tabs (persistent shell, no PTY).
 - [x] **Model-written session titles** in the web sidebar — one call with thinking off after the first
   turn replaces the verbatim first message; manual renames are never overwritten.
@@ -24,7 +24,7 @@
   the write_file/edit_file result with a line number.
 - [x] **Compaction v2** — structured hand-over notes written with thinking off, old reasoning traces
   not replayed, stale reads of overwritten files evicted immediately.
-- [x] **Ollama keep_alive** — the model stays resident 30 min between calls (`SMOLCODER_KEEP_ALIVE`).
+- [x] **Ollama keep_alive** — the model stays resident 30 min between calls (`SLOPCODER_KEEP_ALIVE`).
 - [x] **Unit tests** — `npm test` (node:test, no deps).
 - [x] **Real tier-2 compaction on a live model** — `bench/run.sh mc-compact <model> off --ctx 12000`:
   tier-1 eviction then a hand-over-notes compaction (7.5k → 2.1k tokens) on LM Studio, five
@@ -40,4 +40,4 @@
 - [ ] **Plan persistence across sessions** (write/restore from the workspace?).
 - [ ] **Per-backend effort memory** — one saved effort for both backends is awkward now that the
   levels differ (`high` → `medium` on qwen/LM Studio, `→ thinking on` on Ollama).
-- [ ] **npm publish** — package `smolcoder`, command `smol`; repo at github.com/leonvanzyl/smolcoder. First release pending.
+- [ ] **npm publish** — package `slopcoder`, command `slop`; repo at github.com/LeolanMagnus/slopcoder. First release pending.

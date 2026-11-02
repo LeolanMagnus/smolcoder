@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-// Keep the real ~/.smolcoder.json (and any configured MCP servers) out of tests.
-process.env.SMOLCODER_CONFIG = path.join(os.tmpdir(), `smolcoder-test-config-${process.pid}.json`);
+// Keep the real ~/.slopcoder.json (and any configured MCP servers) out of tests.
+process.env.SLOPCODER_CONFIG = path.join(os.tmpdir(), `slopcoder-test-config-${process.pid}.json`);
 const { OllamaProvider } = require('../dist/providers/ollama');
 const { LmStudioProvider } = require('../dist/providers/lmstudio');
 const { ContextManager } = require('../dist/context');
@@ -152,7 +152,7 @@ test('stream coalescing keeps the user request and stale saved approvals cannot 
 });
 
 test('search timeouts are cancellable and do not block the event loop', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smol-search-')); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slop-search-')); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.writeFileSync(path.join(dir, 'a.txt'), 'a'.repeat(40) + '!');
   let ticked = false; setTimeout(() => { ticked = true; }, 10);
   const result = await searchFilesBounded(dir, { pattern: '(a+)+$' }, undefined, 150);
@@ -160,7 +160,7 @@ test('search timeouts are cancellable and do not block the event loop', async (t
 });
 
 test('dangling symlinks cannot create an outside file', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smol-links-')); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slop-links-')); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const root = path.join(dir, 'root'); fs.mkdirSync(root);
   try { fs.symlinkSync(path.join(dir, 'absent'), path.join(root, 'link')); }
   catch (err) { if (err.code === 'EPERM') { t.skip('OS does not allow creating symlinks'); return; } throw err; }
@@ -213,7 +213,7 @@ test('LM Studio thinking is excluded from the context estimate', () => {
 });
 
 test('file-scoped search never includes neighboring files', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smol-scope-')); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slop-scope-')); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.writeFileSync(path.join(dir, 'a.txt'), 'needle'); fs.writeFileSync(path.join(dir, 'b.txt'), 'needle');
   const result = await searchFilesBounded(dir, { pattern: 'needle', path: 'a.txt' });
   assert.match(result, /a.txt:1/); assert.doesNotMatch(result, /b.txt/);

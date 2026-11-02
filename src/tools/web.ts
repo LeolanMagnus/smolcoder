@@ -44,7 +44,7 @@ export async function webFetch(args: Record<string, any>, signal?: AbortSignal):
         redirect: "follow",
         signal: ctrl.signal,
         headers: {
-          "user-agent": "smolcoder",
+          "user-agent": "slopcoder",
           accept:
             "text/html,application/xhtml+xml,application/xml;q=0.9,text/plain;q=0.9,application/json;q=0.8,*/*;q=0.5",
         },

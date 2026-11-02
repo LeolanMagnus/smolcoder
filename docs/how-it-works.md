@@ -1,6 +1,6 @@
-# How smolcoder works
+# How slopcoder works
 
-The mechanics behind smolcoder, kept out of the README so the setup guide stays short: how each request is built, how the context window is budgeted and compacted, how the plan survives compaction, what runs to check a change, and how this compares with other harnesses. None of it is needed to use smolcoder.
+The mechanics behind slopcoder, kept out of the README so the setup guide stays short: how each request is built, how the context window is budgeted and compacted, how the plan survives compaction, what runs to check a change, and how this compares with other harnesses. None of it is needed to use slopcoder.
 
 ## Built around the next coding step
 
@@ -42,9 +42,9 @@ In a fresh conversation, two consecutive equivalent acceptance failures trigger 
 
 ## Context management
 
-The budget follows the context allocated by the local server when that information is available. A model advertised as supporting a large window may be loaded with a much smaller one. A smaller allocation detected at the start of a turn or after its first response reduces smolcoder's budget automatically.
+The budget follows the context allocated by the local server when that information is available. A model advertised as supporting a large window may be loaded with a much smaller one. A smaller allocation detected at the start of a turn or after its first response reduces slopcoder's budget automatically.
 
-Before sending a coding request, smolcoder reserves space for its reply and a safety margin:
+Before sending a coding request, slopcoder reserves space for its reply and a safety margin:
 
 ```text
 reply reserve = clamp(floor(window / 4), 128, 8192) tokens
@@ -94,7 +94,7 @@ Failed edits return a bounded source range and continuation arguments. Bash pipe
 
 ### Background compaction on the same local model
 
-At **60% of usable input**, a sufficiently long history can be snapshotted while `run_command` is running. The same local model prepares a handover during that wait. This overlaps shell work with inference; coding and maintenance inference share a single slot per server URL within the smolcoder process.
+At **60% of usable input**, a sufficiently long history can be snapshotted while `run_command` is running. The same local model prepares a handover during that wait. This overlaps shell work with inference; coding and maintenance inference share a single slot per server URL within the slopcoder process.
 
 ```mermaid
 sequenceDiagram
@@ -157,16 +157,16 @@ This is a sequential execution checklist. It does not schedule a dependency grap
 
 ## How this compares
 
-Planning and compaction are established techniques. smolcoder's distinction is the combination of a small default interface, state-backed progress, measured local context budgets and opportunistic maintenance on the same model. The comparison below describes documented mechanisms, checked on **13 September 2026**; it is not a benchmark ranking.
+Planning and compaction are established techniques. slopcoder's distinction is the combination of a small default interface, state-backed progress, measured local context budgets and opportunistic maintenance on the same model. The comparison below describes documented mechanisms, checked on **13 September 2026**; it is not a benchmark ranking.
 
 | Harness | Planning | Context and local-model support |
 |---|---|---|
-| **smolcoder** | One flat `plan` tool, incremental completion, harness-derived next step and checklist state retained through compaction. | Ten tools, or six in plan mode; loaded-window budgets; staged eviction; same-model background handovers with foreground priority. Optional stdio MCP tools share the same budget, capped at twelve by default (`maxMcpTools` raises it), with image results attached for vision models; optional skills list in the prompt and load on demand. |
-| **Claude Code** | Plan mode for exploring and proposing changes; task tools can track status and dependencies, with availability depending on model/settings. [Architecture](https://code.claude.com/docs/en/how-claude-code-works), [task tools](https://code.claude.com/docs/en/tools-reference#task-tool-availability). | Its documented Claude workflow also clears old tool output before summarizing, and defers MCP tool definitions. These techniques are shared, rather than unique to smolcoder. [Context management](https://code.claude.com/docs/en/how-claude-code-works#the-context-window). |
-| **Codex** | A planning mode plus structured plan updates with step statuses. [Commands](https://learn.chatgpt.com/docs/developer-commands?surface=cli), [plan events](https://learn.chatgpt.com/docs/app-server#turn-events). | Automatic compaction has a configurable token threshold. Codex also supports Ollama and LM Studio through `--oss`; local execution alone is not a smolcoder differentiator. [Configuration](https://learn.chatgpt.com/docs/config-file/config-reference). |
+| **slopcoder** | One flat `plan` tool, incremental completion, harness-derived next step and checklist state retained through compaction. | Ten tools, or six in plan mode; loaded-window budgets; staged eviction; same-model background handovers with foreground priority. Optional stdio MCP tools share the same budget, capped at twelve by default (`maxMcpTools` raises it), with image results attached for vision models; optional skills list in the prompt and load on demand. |
+| **Claude Code** | Plan mode for exploring and proposing changes; task tools can track status and dependencies, with availability depending on model/settings. [Architecture](https://code.claude.com/docs/en/how-claude-code-works), [task tools](https://code.claude.com/docs/en/tools-reference#task-tool-availability). | Its documented Claude workflow also clears old tool output before summarizing, and defers MCP tool definitions. These techniques are shared, rather than unique to slopcoder. [Context management](https://code.claude.com/docs/en/how-claude-code-works#the-context-window). |
+| **Codex** | A planning mode plus structured plan updates with step statuses. [Commands](https://learn.chatgpt.com/docs/developer-commands?surface=cli), [plan events](https://learn.chatgpt.com/docs/app-server#turn-events). | Automatic compaction has a configurable token threshold. Codex also supports Ollama and LM Studio through `--oss`; local execution alone is not a slopcoder differentiator. [Configuration](https://learn.chatgpt.com/docs/config-file/config-reference). |
 | **OpenCode** | Separate Build and Plan agents, plus a `todowrite` tool for tracking multi-step work. [Agents](https://opencode.ai/docs/agents/#built-in), [todos](https://opencode.ai/docs/tools/#todowrite). | Supports local providers, automatic compaction, optional old-output pruning and a configurable compaction reserve. [Providers](https://opencode.ai/docs/providers/#ollama), [compaction settings](https://opencode.ai/docs/config/#compaction). |
 
-For a small local model, smolcoder offers these choices together without configuring a broader agent system. The expected benefit is less prompt and bookkeeping overhead, more deliberate use of a small window, and fewer competing inference requests. The tradeoff is a narrower feature set and a simple sequential plan. Relative speed, code quality and completion rate still need matched tests using the same model, hardware, task and context allocation.
+For a small local model, slopcoder offers these choices together without configuring a broader agent system. The expected benefit is less prompt and bookkeeping overhead, more deliberate use of a small window, and fewer competing inference requests. The tradeoff is a narrower feature set and a simple sequential plan. Relative speed, code quality and completion rate still need matched tests using the same model, hardware, task and context allocation.
 
 The current validation includes a live Ollama run at a **4,096-token window**: 24 tool calls, eight compactions, all five plan steps completed, and eight generated tests passed and independently rerun. That demonstrates continuity under pressure on a small task; it does not establish superiority over the harnesses above. The [audit record](audit-2026-09-13.md#validation-and-limits) includes the setup and limits, and [the smoke-test prompt](../bench/context-smoke.txt) is repeatable in a disposable project.
 
@@ -182,7 +182,7 @@ Detection builds a list of addresses where a server could be, then asks each one
 
 On this computer the list holds the loopback spellings (`127.0.0.1`, `localhost`, `[::1]`) on port 11434, on `OLLAMA_HOST`, on the port in LM Studio's `http-server-config.json` (found through `~/.lmstudio-home-pointer` when its folder was moved) and on the default 1234. Spellings of one port count as one server, and the first that answers is used. `docker ps` (or `podman ps`) adds host ports that containers publish for either backend. Inside WSL or a container, the default gateway and `host.docker.internal` are added, because loopback there does not reach a server on the host. Every server found is merged into one model list.
 
-Network hosts are the machines added from the model picker, saved in `~/.smolcoder.json`. A bare host is tried on both usual ports; `host:port` or a URL names one server. They are probed alongside the local addresses with a 1.5-second timeout. At startup the search ends as soon as the remembered model turns up, so a machine that is switched off adds no delay. The remembered model is stored with its server address, which keeps the same model id on two machines apart. When nothing is remembered, a model on this computer is preferred over one on the network.
+Network hosts are the machines added from the model picker, saved in `~/.slopcoder.json`. A bare host is tried on both usual ports; `host:port` or a URL names one server. They are probed alongside the local addresses with a 1.5-second timeout. At startup the search ends as soon as the remembered model turns up, so a machine that is switched off adds no delay. The remembered model is stored with its server address, which keeps the same model id on two machines apart. When nothing is remembered, a model on this computer is preferred over one on the network.
 
 "Search my network" is a TCP connect sweep of the private IPv4 subnets this computer is on, 64 connections at a time with a 350 ms timeout, on the two model-server ports. It needs no ping, raw sockets or admin rights. Subnets are chosen by address (10/8, 172.16/12, 192.168/16), not by adapter name, and a network wider than a /22 is searched only in the /24 around this computer. Open ports are then identified as above. When the network can name a machine and that name resolves back to the same address, the name is saved instead of the IP, so a new DHCP lease does not break it. The sweep runs only when asked for, never at startup and never in headless runs, and a machine it finds is not used until it is picked.
 

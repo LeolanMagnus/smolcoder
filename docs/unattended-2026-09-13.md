@@ -4,7 +4,7 @@ This follow-up uses fresh workspaces and one `Agent.runTurn` per trial. No game 
 
 ## Final accepted results
 
-Both selected builds completed unattended and passed a fresh repeat of the same **30-check gate**: fifteen groups in the real smolcoder preview and fifteen in a direct browser. This includes Play, visible terrain/HUD, mesh quality, gravity/jumping, WASD at three headings, visible mining/placement, repeated pause/resume, manual Save and reload, New World followed by visible editing, and malformed-save recovery. Screenshots were inspected separately. No manual source fixes or agent restarts were used within either accepted trial.
+Both selected builds completed unattended and passed a fresh repeat of the same **30-check gate**: fifteen groups in the real slopcoder preview and fifteen in a direct browser. This includes Play, visible terrain/HUD, mesh quality, gravity/jumping, WASD at three headings, visible mining/placement, repeated pause/resume, manual Save and reload, New World followed by visible editing, and malformed-save recovery. Screenshots were inspected separately. No manual source fixes or agent restarts were used within either accepted trial.
 
 | Provider and trial | Time | Coding requests / model tools | Own tests | Acceptance attempts during generation | Final independent repeat |
 |---|---:|---:|---:|---:|---|
@@ -21,7 +21,7 @@ The harness suite passed **107 tests, with one Windows symlink-privilege skip an
 
 ## Preview regression
 
-Commit `1057acd` added iframe sandboxing without `allow-pointer-lock` or `allow-modals`. A first-person game could run directly but fail to leave its menu inside smolcoder. The previous browser test only exercised the direct URL and missed this regression.
+Commit `1057acd` added iframe sandboxing without `allow-pointer-lock` or `allow-modals`. A first-person game could run directly but fail to leave its menu inside slopcoder. The previous browser test only exercised the direct URL and missed this regression.
 
 `bench/preview-browser.cjs` reproduces the failure through the actual WebHub and browser client. Before the fix, pointer lock raised a browser exception and confirmation dialogs were suppressed. After enabling these two permissions, all four checks passed, including rejection of navigation to the hub origin. The existing Block Meadow artifact also passed all 13 gameplay check groups inside the real preview. No game implementation change was needed for this fix.
 
@@ -61,7 +61,7 @@ The next LM Studio run completed its full attempt budget: 231 coding requests, 2
 - The preview permits pointer lock and confirmation dialogs.
 - An earlier LM Studio trial left a backgrounded Vite process holding command pipes open after completion. Managed Bash commands now keep their shell alive while ordinary `&` jobs run, so cancellation can terminate the process tree on Windows. Cancellation and task stop also close inherited pipes. Two real-process regression tests fail before this fix and pass after it; the foreground exit code is preserved.
 
-`bench/voxel-acceptance.cjs` runs the generated project's tests and build, serves the built output with `vite preview`, and runs `bench/voxel-browser.cjs` through the real smolcoder preview. It returns the first failure to keep repair feedback focused. It never edits the generated game. Logs and independent acceptance code stay outside the generated workspace. Earlier comparison browser runs used the dev server; the final gated trials validate the production bundle.
+`bench/voxel-acceptance.cjs` runs the generated project's tests and build, serves the built output with `vite preview`, and runs `bench/voxel-browser.cjs` through the real slopcoder preview. It returns the first failure to keep repair feedback focused. It never edits the generated game. Logs and independent acceptance code stay outside the generated workspace. Earlier comparison browser runs used the dev server; the final gated trials validate the production bundle.
 
 The browser checks cover startup, Play/pointer lock, a nonblank rendered game canvas, gravity and jumping, all WASD keys, five hotbar selections, mouse targeting/mining, adjacent placement, pause/resume twice, persistence of actual edited cells and player state, and rejecting/accepting New World. Debug teleport arranges positions; keyboard and mouse perform gameplay. The generic test uses the platform's pointer-unlock API because headless Chrome does not consistently handle its native Escape accelerator; it does not set game pause state. The existing artifact's dedicated suite additionally exercises Escape itself.
 
@@ -135,9 +135,9 @@ LM Studio `verified-v11` completed in **937 seconds**, generating 55,875 tokens 
 
 ## Installed CLI and small-context follow-up
 
-The user's global `smol` command was still using an older package. The tested checkout was packed and installed locally; all **35 compiled files** match the tested build byte for byte. The previous installation is backed up locally under `playground/.unattended/installed-backup/`. This does not publish an npm release.
+The user's global `slop` command was still using an older package. The tested checkout was packed and installed locally; all **35 compiled files** match the tested build byte for byte. The previous installation is backed up locally under `playground/.unattended/installed-backup/`. This does not publish an npm release.
 
-The actual installed `smol -p ... --verify ...` command then built the dependency-free math smoke task in two fresh folders. Both providers loaded with an observed **4,096-token allocation**, reasoning off, and completed without a repair prompt or resume. The caller-owned `bench/math-acceptance.cjs` checks the actual module and index exports, arithmetic behavior and zero-divisor errors independently of model-written tests.
+The actual installed `slop -p ... --verify ...` command then built the dependency-free math smoke task in two fresh folders. Both providers loaded with an observed **4,096-token allocation**, reasoning off, and completed without a repair prompt or resume. The caller-owned `bench/math-acceptance.cjs` checks the actual module and index exports, arithmetic behavior and zero-divisor errors independently of model-written tests.
 
 | Provider | Agent time | Model calls / tools | Compactions | Plan | Independent arithmetic checks |
 |---|---:|---:|---:|---|---:|
@@ -155,11 +155,11 @@ npm run build
 mkdir -p playground/fresh-trial playground/trial-logs
 export VOXEL_ACCEPTANCE_LOG_DIR="$PWD/playground/trial-logs/acceptance"
 # Write the absolute acceptance script path into trial-logs/verify.txt:
-# node "/path/to/smolcoder/bench/voxel-acceptance.cjs"
+# node "/path/to/slopcoder/bench/voxel-acceptance.cjs"
 node bench/lifecycle-runner.cjs playground/fresh-trial bench/minecraft-lifecycle-prompt.txt playground/trial-logs --backend=ollama --model=qwen3.8:latest --ctx=65536 --effort=off --max-minutes=35 --verify-attempts=12 --verify-file=playground/trial-logs/verify.txt
 node bench/lifecycle-report.cjs playground/trial-logs
 ```
 
-For LM Studio, use `--backend=lmstudio` and its installed model ID. The same acceptance mechanism is available in the public CLI as `smol PROJECT -p "TASK" --verify "COMMAND"`.
+For LM Studio, use `--backend=lmstudio` and its installed model ID. The same acceptance mechanism is available in the public CLI as `slop PROJECT -p "TASK" --verify "COMMAND"`.
 
 Local evidence lives under `playground/.unattended/`. Generated projects, raw traces and screenshots are ignored by Git.

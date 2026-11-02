@@ -27,9 +27,9 @@ const SKILL_TEXT_CAP = 12000; // chars of a loaded SKILL.md
  * parameter so tests never touch the real home directory. */
 export function skillRoots(workspace: string, home: string = os.homedir()): { dir: string; source: SkillInfo["source"] }[] {
   return [
-    { dir: path.join(workspace, ".smolcoder", "skills"), source: "project" },
+    { dir: path.join(workspace, ".slopcoder", "skills"), source: "project" },
     { dir: path.join(workspace, ".claude", "skills"), source: "project-claude" },
-    { dir: path.join(home, ".smolcoder", "skills"), source: "global" },
+    { dir: path.join(home, ".slopcoder", "skills"), source: "global" },
     { dir: path.join(home, ".claude", "skills"), source: "global-claude" },
   ];
 }
@@ -103,7 +103,7 @@ export function loadSkill(skills: SkillInfo[], name: string, loaded?: Set<string
   if (!skill) {
     return skills.length
       ? `Error: no skill named "${name}". Available: ${skills.map((s) => s.name).join(", ")}.`
-      : "Error: no skills are installed. A skill is a folder with a SKILL.md, in .smolcoder/skills/ or .claude/skills/ of the workspace, or the same paths under the home directory.";
+      : "Error: no skills are installed. A skill is a folder with a SKILL.md, in .slopcoder/skills/ or .claude/skills/ of the workspace, or the same paths under the home directory.";
   }
   let text: string;
   try {
@@ -119,7 +119,7 @@ export function loadSkill(skills: SkillInfo[], name: string, loaded?: Set<string
 /** Human-readable inventory, for the skill tool's "list" action. */
 export function listSkillsText(skills: SkillInfo[]): string {
   if (!skills.length) {
-    return "No skills found. A skill is a folder with a SKILL.md, in .smolcoder/skills/ or .claude/skills/ of the workspace, or the same paths under the home directory.";
+    return "No skills found. A skill is a folder with a SKILL.md, in .slopcoder/skills/ or .claude/skills/ of the workspace, or the same paths under the home directory.";
   }
   return skills
     .map((s) => `${s.name} (${s.source}) — ${s.description || "no description"}\n  ${path.join(s.dir, "SKILL.md")}`)

@@ -1,13 +1,13 @@
-// The web hub: what `smol --web` serves. One local HTTP server hosting many
+// The web hub: what `slop --web` serves. One local HTTP server hosting many
 // sessions across many workspaces — the browser page shows them in a sidebar
 // and can start, resume, switch between, close and delete them. All sessions
 // share one SSE stream (events are tagged with a session id) and one random
 // URL token; the server binds to loopback only.
 //
-// Sessions are saved under ~/.smolcoder/sessions/ as they run, so the sidebar
+// Sessions are saved under ~/.slopcoder/sessions/ as they run, so the sidebar
 // survives a restart and any past session can be resumed. A second
-// `smol --web` started elsewhere finds the running hub through
-// ~/.smolcoder/web.json and adds its folder there instead of starting a
+// `slop --web` started elsewhere finds the running hub through
+// ~/.slopcoder/web.json and adds its folder there instead of starting a
 // second server.
 
 import * as crypto from "crypto";
@@ -94,7 +94,7 @@ function writeHubRecord(rec: HubRecord, dataDir: string): void {
     fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(path.join(dataDir, HUB_FILE), JSON.stringify(rec));
   } catch {
-    /* non-fatal: a second smol --web will just start its own server */
+    /* non-fatal: a second slop --web will just start its own server */
   }
 }
 
@@ -717,7 +717,7 @@ export class WebHub {
       !origin || origin === `http://127.0.0.1:${this.port}` || origin === `http://localhost:${this.port}`;
     if (url.searchParams.get("k") !== this.authToken || !sameOrigin) {
       res.writeHead(403, { "content-type": "text/plain" });
-      res.end("forbidden — open smolcoder's printed URL (it includes the session key)");
+      res.end("forbidden — open slopcoder's printed URL (it includes the session key)");
       return;
     }
     const json = (code: number, body: any) => {

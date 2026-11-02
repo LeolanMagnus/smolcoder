@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// smolcoder — a smol, zero-config CLI coding agent for local models.
+// slopcoder — a slop, zero-config CLI coding agent for local models.
 //
 // Interactive: an opencode-style inline TUI. No upfront questions — the last
 // (or first) detected model is picked automatically; switch with /models,
 // cycle modes with shift+tab, set reasoning effort with /effort.
-// Web: smol --web serves a browser UI with a workspace sidebar — many
+// Web: slop --web serves a browser UI with a workspace sidebar — many
 // projects and sessions side by side, started from anywhere.
-// Headless: smol -p "prompt" for people and automations.
+// Headless: slop -p "prompt" for people and automations.
 
 import * as fs from "fs";
 import * as os from "os";
@@ -118,7 +118,7 @@ function parseArgs(argv: string[]): CliArgs {
       args.workspace = path.resolve(a);
       args.workspaceGiven = true;
     } else {
-      console.error(`Unknown option "${a}". Try smol --help.`);
+      console.error(`Unknown option "${a}". Try slop --help.`);
       process.exit(1);
     }
   }
@@ -126,14 +126,14 @@ function parseArgs(argv: string[]): CliArgs {
 }
 
 const HELP = `
-${c.bold("smolcoder")} v${VERSION} — a smol, zero-config coding agent for local models.
+${c.bold("slopcoder")} v${VERSION} — a slop, zero-config coding agent for local models.
 
 Detects Ollama and LM Studio on this computer automatically — any port, Docker
 containers included. Models on other machines: /models → "Find models on
 another machine" searches your network or takes an address, and remembers it.
 
 ${c.bold("Usage:")}
-  smol [workspace] [options]
+  slop [workspace] [options]
 
 ${c.bold("Options:")}
   -m, --mode <plan|build|auto> plan: read and search files only. build: read/write
@@ -148,7 +148,7 @@ ${c.bold("Options:")}
   --web [port]                 browser UI (default port ${DEFAULT_WEB_PORT}): a sidebar of your
                                workspaces and sessions, an embedded browser and
                                terminal panel. Run it from anywhere; a second
-                               smol --web adds its folder to the running UI.
+                               slop --web adds its folder to the running UI.
   -p, --print "<prompt>"       headless: run a single prompt and exit
   -h, --help                   this help
   -v, --version                version
@@ -305,7 +305,7 @@ async function runHeadless(args: CliArgs): Promise<void> {
 async function runInteractive(args: CliArgs): Promise<void> {
   if (!process.stdout.isTTY || !process.stdin.isTTY) {
     console.error(
-      'Interactive mode needs a terminal. For headless use, run: smol -p "your prompt" — or serve a browser UI with --web'
+      'Interactive mode needs a terminal. For headless use, run: slop -p "your prompt" — or serve a browser UI with --web'
     );
     process.exit(1);
   }
@@ -373,7 +373,7 @@ function isHomeOrRoot(p: string): boolean {
 }
 
 async function runWeb(args: CliArgs): Promise<void> {
-  console.log(`${c.bold("smol")}${c.dim(c.bold("coder"))} ${c.dim("v" + VERSION + " · web")}`);
+  console.log(`${c.bold("slop")}${c.dim(c.bold("coder"))} ${c.dim("v" + VERSION + " · web")}`);
   const port = args.webPort ?? DEFAULT_WEB_PORT;
   const workspace = args.workspace;
   const autoStart = !!args.workspaceGiven || !isHomeOrRoot(workspace);
@@ -396,7 +396,7 @@ async function runWeb(args: CliArgs): Promise<void> {
     await hub.start();
   } catch (err: any) {
     if (err?.code === "EADDRINUSE") {
-      console.error(`\nPort ${port} is already in use. Pick another with: smol --web ${port + 1}`);
+      console.error(`\nPort ${port} is already in use. Pick another with: slop --web ${port + 1}`);
       process.exit(1);
     }
     throw err;
@@ -406,7 +406,7 @@ async function runWeb(args: CliArgs): Promise<void> {
 
   if (autoStart) hub.openSession(workspace);
   console.log(
-    `\n  smolcoder web UI:  ${hub.url()}\n  ${
+    `\n  slopcoder web UI:  ${hub.url()}\n  ${
       autoStart ? `workspace ${workspace}` : "pick a workspace in the sidebar"
     } · ctrl+c stops the server\n`
   );

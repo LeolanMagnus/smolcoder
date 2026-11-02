@@ -6,7 +6,7 @@ const path=require('node:path');
 const {writeFile,editFile}=require('../dist/tools/fs-tools');
 
 test('legacy history placeholders cannot create, overwrite, or replace source code', t=>{
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'smol-history-'));
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'slop-history-'));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const marker='[1900 characters already applied to game.js. Read the file for current code.]';
   assert.match(writeFile(root,{path:'missing.js',content:marker}),/^Error: this is a history placeholder/);

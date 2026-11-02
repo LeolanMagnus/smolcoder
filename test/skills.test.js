@@ -10,7 +10,7 @@ const { discoverSkills, loadSkill, renderSkillsPrompt } = require("../dist/skill
 const { buildToolSpecs, executeTool } = require("../dist/tools/index");
 const { buildSystemPrompt } = require("../dist/prompt");
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "smol-skills-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "slop-skills-"));
 
 function fixture() {
   const base = fs.mkdtempSync(path.join(tmp, "case-"));
@@ -30,9 +30,9 @@ function writeSkill(root, folder, content) {
 
 test("discovers skills from all four roots; project shadows global", () => {
   const { ws, home } = fixture();
-  writeSkill(path.join(ws, ".smolcoder", "skills"), "retro", "---\nname: retro\ndescription: Project retopology workflow.\n---\n\nBody.");
+  writeSkill(path.join(ws, ".slopcoder", "skills"), "retro", "---\nname: retro\ndescription: Project retopology workflow.\n---\n\nBody.");
   writeSkill(path.join(ws, ".claude", "skills"), "uv", "# UV unwrap\n\nHow to unwrap a mesh.");
-  writeSkill(path.join(home, ".smolcoder", "skills"), "retro", "---\nname: retro\ndescription: Global retopology (shadowed).\n---\n");
+  writeSkill(path.join(home, ".slopcoder", "skills"), "retro", "---\nname: retro\ndescription: Global retopology (shadowed).\n---\n");
   writeSkill(path.join(home, ".claude", "skills"), "paint", '---\nname: paint\ndescription: "Texture painting pass."\n---\n');
 
   const skills = discoverSkills(ws, home);
@@ -48,7 +48,7 @@ test("discovers skills from all four roots; project shadows global", () => {
 
 test("frontmatter: folded descriptions, fallback names, invalid folders skipped", () => {
   const { ws, home } = fixture();
-  const root = path.join(ws, ".smolcoder", "skills");
+  const root = path.join(ws, ".slopcoder", "skills");
   writeSkill(root, "folded", "---\ndescription: >\n  A long description\n  split across lines.\n---\n\nBody");
   writeSkill(root, "Mixed-Case", "---\nname: Bad_Name\n---\n\nfallback body text");
   writeSkill(root, "not a name!", "no frontmatter here");
@@ -80,7 +80,7 @@ test("renderSkillsPrompt: null when empty, caps description and section size", (
 
 test("loadSkill: case-insensitive, size-capped, coaches unknown names", () => {
   const { ws, home } = fixture();
-  writeSkill(path.join(ws, ".smolcoder", "skills"), "big", "---\nname: big\ndescription: Big.\n---\n" + "y".repeat(20000));
+  writeSkill(path.join(ws, ".slopcoder", "skills"), "big", "---\nname: big\ndescription: Big.\n---\n" + "y".repeat(20000));
   const skills = discoverSkills(ws, home);
   const loaded = new Set();
   const text = loadSkill(skills, "BIG", loaded);
@@ -95,7 +95,7 @@ test("loadSkill: case-insensitive, size-capped, coaches unknown names", () => {
 
 test("the skill tool is available in every mode and lists/loads skills", async () => {
   const { ws } = fixture();
-  writeSkill(path.join(ws, ".smolcoder", "skills"), "retro", "---\nname: retro\ndescription: Retopo pass.\n---\nSTEP-ONE marker");
+  writeSkill(path.join(ws, ".slopcoder", "skills"), "retro", "---\nname: retro\ndescription: Retopo pass.\n---\nSTEP-ONE marker");
   for (const mode of ["plan", "build", "auto"]) {
     assert.ok(buildToolSpecs(mode).some((t) => t.name === "skill"), mode);
   }

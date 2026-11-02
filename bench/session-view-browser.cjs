@@ -14,8 +14,8 @@ const { PAGE_HTML } = require('../dist/web/page');
     await page.addInitScript(() => {
       window.EventSource = class { constructor() { window.sessionEvents = this; } };
     });
-    await page.route('http://smol.test/**', (route) => route.fulfill({ contentType: 'text/html', body: PAGE_HTML }));
-    await page.goto('http://smol.test/');
+    await page.route('http://slop.test/**', (route) => route.fulfill({ contentType: 'text/html', body: PAGE_HTML }));
+    await page.goto('http://slop.test/');
     const emit = (events) => page.evaluate((events) => {
       for (const event of events) window.sessionEvents.onmessage({ data: JSON.stringify(event) });
     }, events);

@@ -1,4 +1,4 @@
-// MCP servers from ~/.smolcoder.json, started lazily on the first agent turn.
+// MCP servers from ~/.slopcoder.json, started lazily on the first agent turn.
 // Deliberately a process-wide singleton: several sessions (web hub) share one
 // set of server processes, which also matches servers like the Blender addon
 // that accept exactly one tool connection.
@@ -35,7 +35,7 @@ export interface McpNote {
 
 export interface McpToolOutput {
   text: string;
-  /** Images the tool returned, saved under <workspace>/.smolcoder/mcp/. */
+  /** Images the tool returned, saved under <workspace>/.slopcoder/mcp/. */
   images: ImageRef[];
 }
 
@@ -216,7 +216,7 @@ function saveImage(t: RegisteredTool, part: McpContentPart, workspace: string): 
   try {
     const mime = typeof part.mimeType === "string" && part.mimeType.startsWith("image/") ? part.mimeType : "image/png";
     const ext = EXT_BY_MIME[mime] ?? "png";
-    const dir = path.join(workspace, ".smolcoder", "mcp", sanitize(t.server));
+    const dir = path.join(workspace, ".slopcoder", "mcp", sanitize(t.server));
     fs.mkdirSync(dir, { recursive: true });
     const file = `${sanitize(t.tool)}-${Date.now()}-${++imageSeq}.${ext}`;
     const abs = path.join(dir, file);

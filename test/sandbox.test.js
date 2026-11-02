@@ -61,7 +61,7 @@ test("paths outside the workspace are flagged", () => {
   }
 });
 
-// macOS temp folders (/var → /private/var) and `smol /tmp/project` put the
+// macOS temp folders (/var → /private/var) and `slop /tmp/project` put the
 // workspace behind a symlink. Built by hand here so it is tested on every OS.
 test("a workspace reached through a symlink is still the workspace", (t) => {
   const real = fs.mkdtempSync(path.join(os.tmpdir(), "tc-sandbox-real-"));

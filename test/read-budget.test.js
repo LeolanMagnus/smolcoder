@@ -7,7 +7,7 @@ const { readFile } = require('../dist/tools/fs-tools');
 const { executeTool } = require('../dist/tools');
 
 test('a context-sized read returns contiguous lines and an accurate continuation offset', async t => {
-  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'smol-read-budget-'));
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'slop-read-budget-'));
   t.after(()=>fs.rmSync(workspace,{recursive:true,force:true}));
   const lines = Array.from({length:200},(_,i)=>`line-${i+1}: ${'content '.repeat(8)}`);
   fs.writeFileSync(path.join(workspace,'source.txt'),lines.join('\n'));

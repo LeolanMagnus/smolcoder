@@ -1,6 +1,6 @@
 // A minimal MCP (Model Context Protocol) client: spawn one server over stdio
 // and speak line-delimited JSON-RPC 2.0 to it. Dependency-free on purpose —
-// smolcoder has zero runtime dependencies, and the protocol is small.
+// slopcoder has zero runtime dependencies, and the protocol is small.
 
 import { ChildProcessWithoutNullStreams, spawn } from "child_process";
 import { killTree } from "../tools/shell";
@@ -84,7 +84,7 @@ export class McpClient {
     // with their own choice in the result; we never gate on it.
     await this.request(
       "initialize",
-      { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: "smolcoder", version: VERSION } },
+      { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: "slopcoder", version: VERSION } },
       startupTimeoutMs
     );
     this.notify("notifications/initialized", {});
@@ -206,7 +206,7 @@ export class McpClient {
       this.write({
         jsonrpc: "2.0",
         id: msg.id,
-        error: { code: -32601, message: "smolcoder does not implement server-initiated requests" },
+        error: { code: -32601, message: "slopcoder does not implement server-initiated requests" },
       });
       return;
     }

@@ -1,6 +1,6 @@
 // On-disk memory for saved sessions (so a session list survives a restart and
 // any session can be resumed) and the list of workspaces the user has opened.
-// Plain JSON files under ~/.smolcoder/, one pair per session: a small
+// Plain JSON files under ~/.slopcoder/, one pair per session: a small
 // .meta.json that is read at startup, and the heavy transcript body that is
 // only loaded when a session is resumed. Shared by the web hub and the
 // terminal TUI.

@@ -697,7 +697,7 @@ export class Agent {
           } else {
             this.messages.push({
               role: "user",
-              content: `[${what} produced by a tool ${turnImages.length === 1 ? "was" : "were"} saved under .smolcoder/mcp/ in the workspace, but this model cannot view images.]`,
+              content: `[${what} produced by a tool ${turnImages.length === 1 ? "was" : "were"} saved under .slopcoder/mcp/ in the workspace, but this model cannot view images.]`,
             });
           }
           turnImages.length = 0;
@@ -851,7 +851,7 @@ export class Agent {
       const reason = commandEscapesWorkspace(command, this.toolCtx.workspace);
       if (reason !== null && !isAutoApproved(command, this.alwaysAllowed)) {
         if (!this.interactive) {
-          return `Error: this command ${reason}, which needs user approval, and this session is non-interactive. Keep every path inside the workspace (relative paths, a scratch folder in the workspace instead of /tmp), or the user can rerun smol with --mode auto, or run this themselves: ${command}`;
+          return `Error: this command ${reason}, which needs user approval, and this session is non-interactive. Keep every path inside the workspace (relative paths, a scratch folder in the workspace instead of /tmp), or the user can rerun slop with --mode auto, or run this themselves: ${command}`;
         }
         const answer = await this.ui.confirmCommand(command, reason);
         if (answer === "no") {

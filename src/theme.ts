@@ -142,9 +142,9 @@ function normalizeMode(value: unknown): ThemeMode | null {
 }
 
 /** Synchronous mode resolution from an explicit override (config), the
- * SMOLCODER_THEME env var, or COLORFGBG. Falls back to dark. */
+ * SLOPCODER_THEME env var, or COLORFGBG. Falls back to dark. */
 export function detectMode(override?: unknown, env: NodeJS.ProcessEnv = process.env): ThemeMode {
-  const explicit = normalizeMode(override) ?? normalizeMode(env.SMOLCODER_THEME);
+  const explicit = normalizeMode(override) ?? normalizeMode(env.SLOPCODER_THEME);
   if (explicit) return explicit;
   const cf = env.COLORFGBG;
   if (cf) {
@@ -200,7 +200,7 @@ export function queryTerminalMode(timeoutMs = 150): Promise<ThemeMode | null> {
 /** Resolve the terminal theme at startup: explicit config/env wins, then
  * COLORFGBG, then the OSC 11 probe, then dark. */
 export async function resolveMode(override?: unknown, env: NodeJS.ProcessEnv = process.env): Promise<ThemeMode> {
-  const explicit = normalizeMode(override) ?? normalizeMode(env.SMOLCODER_THEME);
+  const explicit = normalizeMode(override) ?? normalizeMode(env.SLOPCODER_THEME);
   if (explicit) return explicit;
   const cf = env.COLORFGBG;
   if (cf) {

@@ -131,7 +131,7 @@ test("channel: the state event carries the busy label so a reconnecting page res
 // ---- stores ------------------------------------------------------------------
 
 test("store: session meta/body round trip, listing and delete", async () => {
-  const dir = tmpdir("smol-store-");
+  const dir = tmpdir("slop-store-");
   const store = new SessionStore(dir);
   const meta = { id: "ab12", workspace: dir, title: "hello", createdAt: 1, updatedAt: 2, model: "m", backend: "ollama", promptTokens: 42, completionTokens: 17 };
   store.saveMeta(meta);
@@ -151,7 +151,7 @@ test("store: session meta/body round trip, listing and delete", async () => {
 });
 
 test("store: workspaces dedupe by normalized path and survive a reload", () => {
-  const dir = tmpdir("smol-ws-");
+  const dir = tmpdir("slop-ws-");
   const ws = new WorkspaceStore(dir);
   const p = path.join(dir, "proj");
   fs.mkdirSync(p);
@@ -169,7 +169,7 @@ test("store: workspaces dedupe by normalized path and survive a reload", () => {
 // ---- folder picker -----------------------------------------------------------
 
 test("browseDir lists subfolders, flags projects, hides dot folders and reports errors", () => {
-  const dir = tmpdir("smol-fs-");
+  const dir = tmpdir("slop-fs-");
   fs.mkdirSync(path.join(dir, "app"));
   fs.writeFileSync(path.join(dir, "app", "package.json"), "{}");
   fs.mkdirSync(path.join(dir, "notes"));
@@ -194,7 +194,7 @@ test("terminal helpers: control sequences are stripped but colors kept; msys pat
 });
 
 test("terminal: runs commands in a persistent shell, reports exit codes and tracks cwd", async () => {
-  const dir = fs.realpathSync(tmpdir("smol-term-"));
+  const dir = fs.realpathSync(tmpdir("slop-term-"));
   fs.mkdirSync(path.join(dir, "sub"));
   let out = "";
   const dones = [];
@@ -295,7 +295,7 @@ function readEvents(hub, stopWhen) {
 }
 
 test("hub: token guard, page, ping, folder listing, and the running-hub record", async () => {
-  const dataDir = tmpdir("smol-hub-");
+  const dataDir = tmpdir("slop-hub-");
   const hub = new WebHub({ port: 0, prefs: {}, help: "help", version: "9.9.9", dataDir, factory: fakeFactory([]), quiet: true });
   await hub.start();
   try {
@@ -321,7 +321,7 @@ test("hub: token guard, page, ping, folder listing, and the running-hub record",
 });
 
 test("hub: sessions start, echo, save, close, resume, delete; workspaces add and remove", async () => {
-  const dataDir = tmpdir("smol-hub2-");
+  const dataDir = tmpdir("slop-hub2-");
   const ws = path.join(dataDir, "proj");
   fs.mkdirSync(ws);
   const calls = [];
@@ -431,7 +431,7 @@ test("titles: suggestTitle asks with thinking off and a small cap, and falls bac
 });
 
 test("hub: a manual rename is never overwritten by the model-written title", async () => {
-  const dataDir = tmpdir("smol-hub4-");
+  const dataDir = tmpdir("slop-hub4-");
   const hub = new WebHub({ port: 0, prefs: {}, help: "help", version: "9.9.9", dataDir, factory: fakeFactory([]), quiet: true });
   await hub.start();
   const k = "?k=" + hub.authToken;
@@ -449,7 +449,7 @@ test("hub: a manual rename is never overwritten by the model-written title", asy
 });
 
 test("hub: a session that fails to start shows the error and can be retried", async () => {
-  const dataDir = tmpdir("smol-hub3-");
+  const dataDir = tmpdir("slop-hub3-");
   let attempts = 0;
   const factory = async (ui, workspace, prefs) => {
     attempts++;

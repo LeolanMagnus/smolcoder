@@ -8,9 +8,9 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "smol-mcp-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "slop-mcp-"));
 const CONFIG = path.join(tmp, "config.json");
-process.env.SMOLCODER_CONFIG = CONFIG;
+process.env.SLOPCODER_CONFIG = CONFIG;
 const FIXTURE = path.join(__dirname, "fixtures", "mcp-server.cjs");
 
 const mcp = require("../dist/mcp");
@@ -54,7 +54,7 @@ test("runs MCP tools through executeTool", async () => {
 test("saves image results into the workspace and hands refs to the agent", async () => {
   const ctx = freshCtx(tmp);
   const out = await executeTool("mcp_fixture_draw", {}, ctx);
-  assert.match(out, /\.smolcoder\/mcp\/fixture\//);
+  assert.match(out, /\.slopcoder\/mcp\/fixture\//);
   assert.match(out, /drew one pixel/);
   assert.equal(ctx.mcpImages.length, 1);
   assert.equal(ctx.mcpImages[0].mime, "image/png");
@@ -100,7 +100,7 @@ test("allowInPlan exposes a server's tools in plan mode", async () => {
 test("the agent attaches MCP images to the conversation", async () => {
   writeConfig(baseServer());
   mcp.shutdownMcp();
-  const ws = fs.mkdtempSync(path.join(os.tmpdir(), "smol-mcp-ws-"));
+  const ws = fs.mkdtempSync(path.join(os.tmpdir(), "slop-mcp-ws-"));
   const toolCtx = { workspace: ws, taskManager: new TaskManager(ws), plan: new Plan(), filesTouched: new Set(), commandsRun: [], skillsLoaded: new Set() };
   let reply = 0;
   const provider = {

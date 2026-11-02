@@ -5,7 +5,7 @@ const os=require('node:os');
 const path=require('node:path');
 const {editFile}=require('../dist/tools/fs-tools');
 test('a failed edit points to a bounded source range without changing the file',t=>{
- const root=fs.mkdtempSync(path.join(os.tmpdir(),'smol-edit-feedback-'));
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'slop-edit-feedback-'));
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const source=Array.from({length:140},(_,i)=>`// line ${i+1}`).join('\n')+'\n}\n\nfunction actualTarget() {\n  return 42;\n}\n';
  fs.writeFileSync(path.join(root,'module.js'),source);

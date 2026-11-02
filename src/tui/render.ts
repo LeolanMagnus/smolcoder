@@ -45,65 +45,160 @@ export type Block =
     }
   | { kind: "turnend"; label: string };
 
-/** Visible width of a string, ignoring ANSI SGR sequences. */
-export function visLen(s: string): number {
-  // eslint-disable-next-line no-control-regex
-  return s.replace(/\x1b\[[0-9;]*m/g, "").length;
+// SGR colour sequences are safe to replay; every other escape sequence is
+// dropped so model or tool text can never move the cursor or clear the screen.
+const ANSI_SGR = /^\x1b\[[0-9;]*m/;
+const ANSI_ANY = /^\x1b\[[0-9;?]*[ -/]*[@-~]|^\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?/;
+const ZERO_WIDTH = /^[\p{M}\u1160-\u11ff\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f]$/u;
+
+/** Terminal cell width of one code point (a compact wcwidth). Errs wide: a
+ * character the terminal may draw in two cells must never be counted as one,
+ * or a wrapped row silently paints over the frame below it. */
+function charWidth(cp: number): number {
+  if (cp === 0) return 0;
+  if (cp < 32 || (cp >= 0x7f && cp < 0xa0)) return 0;
+  if (cp < 0x300) return 1;
+  if (ZERO_WIDTH.test(String.fromCodePoint(cp))) return 0;
+  if (
+    (cp >= 0x1100 && cp <= 0x115f) ||
+    cp === 0x2329 ||
+    cp === 0x232a ||
+    (cp >= 0x2e80 && cp <= 0xa4cf && cp !== 0x303f) ||
+    (cp >= 0xac00 && cp <= 0xd7a3) ||
+    (cp >= 0xf900 && cp <= 0xfaff) ||
+    (cp >= 0xfe10 && cp <= 0xfe19) ||
+    (cp >= 0xfe30 && cp <= 0xfe6f) ||
+    (cp >= 0xff00 && cp <= 0xff60) ||
+    (cp >= 0xffe0 && cp <= 0xffe6) ||
+    (cp >= 0x1f1e6 && cp <= 0x1f1ff) ||
+    (cp >= 0x1f300 && cp <= 0x1f64f) ||
+    (cp >= 0x1f680 && cp <= 0x1f6ff) ||
+    (cp >= 0x1f774 && cp <= 0x1f77f) ||
+    (cp >= 0x1f7d5 && cp <= 0x1f7ff) ||
+    (cp >= 0x1f80c && cp <= 0x1f80f) ||
+    (cp >= 0x1f848 && cp <= 0x1f84f) ||
+    (cp >= 0x1f85a && cp <= 0x1f85f) ||
+    (cp >= 0x1f888 && cp <= 0x1f88f) ||
+    (cp >= 0x1f8ae && cp <= 0x1f8ff) ||
+    (cp >= 0x1f900 && cp <= 0x1f9ff) ||
+    (cp >= 0x1fa00 && cp <= 0x1faff) ||
+    (cp >= 0x20000 && cp <= 0x3fffd)
+  ) return 2;
+  return 1;
 }
 
-/** Cut a colored string to a visible length without splitting escape codes. */
+/** Visible width of a string in terminal cells, ignoring ANSI sequences. */
+export function visLen(s: string): number {
+  let width = 0;
+  for (let i = 0; i < s.length; ) {
+    if (s[i] === "\x1b") {
+      const m = ANSI_ANY.exec(s.slice(i)) ?? ANSI_SGR.exec(s.slice(i));
+      i += m ? m[0].length : 1;
+      continue;
+    }
+    const cp = s.codePointAt(i)!;
+    const ch = String.fromCodePoint(cp);
+    if (ch === "\t") width += 4 - (width % 4);
+    else width += charWidth(cp);
+    i += ch.length;
+  }
+  return width;
+}
+
+/** Cut a colored string to a cell width without splitting escape codes or
+ * double-width characters. Trailing SGR resets are kept so colour never
+ * bleeds into the next row. */
 export function truncateVisible(s: string, max: number): string {
   let out = "";
   let seen = 0;
-  for (let i = 0; i < s.length; i++) {
+  let cut = false;
+  for (let i = 0; i < s.length; ) {
     if (s[i] === "\x1b") {
-      const m = /^\x1b\[[0-9;]*m/.exec(s.slice(i));
-      if (m) {
-        out += m[0];
-        i += m[0].length - 1;
+      const sgr = ANSI_SGR.exec(s.slice(i));
+      if (sgr) {
+        out += sgr[0];
+        i += sgr[0].length;
         continue;
       }
+      const esc = ANSI_ANY.exec(s.slice(i));
+      i += esc ? esc[0].length : 1;
+      continue;
     }
-    if (seen >= max) continue;
-    out += s[i];
-    seen++;
+    const cp = s.codePointAt(i)!;
+    const ch = String.fromCodePoint(cp);
+    i += ch.length;
+    if (ch === "\n" || ch === "\r" || cp < 32 || (cp >= 0x7f && cp < 0xa0)) continue;
+    const width = charWidth(cp);
+    if (width > 0 && seen + width > max) {
+      cut = true;
+      continue;
+    }
+    if (cut) continue;
+    out += ch;
+    seen += width;
   }
   return out;
 }
 
-/** Wrap text to `width` visible cells, honouring explicit newlines and never
- * splitting an ANSI escape. `width` is clamped to at least 1. */
+/** Wrap text to `width` cells, honouring explicit newlines and never splitting
+ * an ANSI escape or a double-width character. Tabs expand to four-cell stops;
+ * other control characters (and cursor-moving escapes) are dropped so model or
+ * tool text cannot paint outside its row. `width` is clamped to at least 1. */
 export function wrapAnsi(s: string, width: number): string[] {
   const w = Math.max(1, width);
   const rows: string[] = [];
   let row = "";
   let len = 0;
-  let i = 0;
-  while (i < s.length) {
-    const ch = s[i];
-    if (ch === "\x1b") {
-      const m = /^\x1b\[[0-9;]*m/.exec(s.slice(i));
-      if (m) {
-        row += m[0];
-        i += m[0].length;
+  const push = () => {
+    rows.push(row);
+    row = "";
+    len = 0;
+  };
+  for (let i = 0; i < s.length; ) {
+    if (s[i] === "\x1b") {
+      const sgr = ANSI_SGR.exec(s.slice(i));
+      if (sgr) {
+        row += sgr[0];
+        i += sgr[0].length;
         continue;
       }
-    }
-    if (ch === "\n") {
-      rows.push(row);
-      row = "";
-      len = 0;
-      i++;
+      const esc = ANSI_ANY.exec(s.slice(i));
+      i += esc ? esc[0].length : 1;
       continue;
     }
-    row += ch;
-    len++;
-    i++;
-    if (len >= w) {
-      rows.push(row);
-      row = "";
-      len = 0;
+    const cp = s.codePointAt(i)!;
+    const ch = String.fromCodePoint(cp);
+    i += ch.length;
+    if (ch === "\n") {
+      push();
+      continue;
     }
+    if (ch === "\t") {
+      const n = 4 - (len % 4);
+      for (let k = 0; k < n; k++) {
+        if (len >= w) push();
+        row += " ";
+        len++;
+      }
+      continue;
+    }
+    if (ch === "\r" || cp < 32 || (cp >= 0x7f && cp < 0xa0)) continue;
+    const cells = charWidth(cp);
+    if (cells === 0) {
+      row += ch;
+      continue;
+    }
+    if (cells > w) {
+      if (len >= w) push();
+      row += "?";
+      len++;
+      if (len >= w) push();
+      continue;
+    }
+    if (len + cells > w) push();
+    row += ch;
+    len += cells;
+    if (len >= w) push();
   }
   rows.push(row);
   return rows;

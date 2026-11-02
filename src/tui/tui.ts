@@ -149,8 +149,9 @@ export class Tui implements SessionUI {
     if (this.banner.length) {
       this.transcript.add({ kind: "line", text: this.banner.join("\n"), tone: "status" });
     }
-    // Alternate screen + SGR mouse + bracketed paste.
-    process.stdout.write("\x1b[?1049h\x1b[?1000h\x1b[?1006h\x1b[?2004h\x1b[2J\x1b[H\x1b[?25l");
+    // Alternate screen + SGR mouse + bracketed paste, autowrap off so a row
+    // that is a cell too wide cannot scroll the frame out of place.
+    process.stdout.write("\x1b[?1049h\x1b[?1000h\x1b[?1006h\x1b[?2004h\x1b[?7l\x1b[2J\x1b[H\x1b[?25l");
     this.prevScreen = [];
     this.render();
   }
@@ -159,7 +160,7 @@ export class Tui implements SessionUI {
     this.stopSpinner();
     this.finishThought();
     this.stopProgress();
-    process.stdout.write("\x1b[?1006l\x1b[?1000l\x1b[?2004l\x1b[?1049l\x1b[?25h");
+    process.stdout.write("\x1b[?7h\x1b[?1006l\x1b[?1000l\x1b[?2004l\x1b[?1049l\x1b[?25h");
     if (this.onDataFn) process.stdin.off("data", this.onDataFn);
     if (this.onResizeFn) process.stdout.off("resize", this.onResizeFn);
     process.stdin.setRawMode?.(false);

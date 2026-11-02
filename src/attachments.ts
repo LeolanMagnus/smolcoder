@@ -1,7 +1,7 @@
 // Files the user attaches to a message in the web UI: a screenshot pasted from
 // the clipboard, a dropped image, or a text file. Images travel to the model
 // as vision input when the model can see; text files are inlined into the
-// user turn. The bytes live under ~/.smolcoder/uploads/<session>/, never
+// user turn. The bytes live under ~/.slopcoder/uploads/<session>/, never
 // inside the workspace, so an attachment can never dirty the user's repo.
 
 import * as fs from "fs";

@@ -2,7 +2,7 @@
 // UIs: search the network, type an address, and manage what was added. Nobody
 // edits a file or runs a command — hosts are saved for them.
 //
-// A machine found by a search is never used until the user picks it: smolcoder
+// A machine found by a search is never used until the user picks it: slopcoder
 // sends source code to the server it talks to and runs the tool calls that
 // come back, so choosing a host is choosing to trust it.
 

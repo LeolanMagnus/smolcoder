@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-// Keep the real ~/.smolcoder.json (and any configured MCP servers) out of tests.
-process.env.SMOLCODER_CONFIG = path.join(os.tmpdir(), `smolcoder-test-config-${process.pid}.json`);
+// Keep the real ~/.slopcoder.json (and any configured MCP servers) out of tests.
+process.env.SLOPCODER_CONFIG = path.join(os.tmpdir(), `slopcoder-test-config-${process.pid}.json`);
 const { Agent } = require('../dist/agent');
 const { ContextManager } = require('../dist/context');
 const { EventBus } = require('../dist/events');
@@ -27,7 +27,7 @@ async function removeWorkspace(dir) {
 }
 
 function setup(t, chat, verification) {
-  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'smol-verify-'));
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'slop-verify-'));
   const ctx = {workspace,plan:new Plan(),taskManager:new TaskManager(workspace),filesTouched:new Set(),commandsRun:[]};
   t.after(async()=>{ctx.taskManager.killAll();await removeWorkspace(workspace);});
   const ui = {token(){},thinking(){},toolCall(){},toolResult(){},println(){},status(){},warn(){},error(){},startSpinner(){},stopSpinner(){},turnEnd(){},planUpdated(){}};

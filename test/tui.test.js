@@ -4,6 +4,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { Tui } = require("../dist/tui/tui");
+const { visLen } = require("../dist/tui/render");
 
 function capture(fn) {
   const real = process.stdout.write;
@@ -165,6 +166,29 @@ test("tui: reasoning stays expanded once clicked while streaming", () => {
     tui.close();
   });
   assert.match(after, /weighing the options and more/, "it stays expanded when the answer starts");
+});
+
+test("tui: expanding a wide-character thought keeps the input and status rows", () => {
+  const tui = new Tui();
+  tui.getStatus = () => "status-line";
+  const tty = process.stdout.isTTY;
+  process.stdout.isTTY = true;
+  try {
+    tui.start();
+    tui.readInput();
+    capture(() => keys("go\r"));
+    capture(() => tui.thinking("漢".repeat(300)));
+    const row = tui.prevScreen.findIndex((l) => l.includes("thought")) + 1;
+    assert.ok(row > 0, "the thought header is on screen before expanding");
+    capture(() => click(row));
+    const screen = tui.prevScreen.map((l) => l.replace(/\x1b\[[0-9;]*m/g, ""));
+    assert.ok(screen.every((l) => visLen(l) <= tui.width()), "no row paints past the frame");
+    assert.ok(screen.some((l) => l.includes("type to queue")), "the input row survives the expansion");
+    assert.ok(screen.some((l) => l.includes("status-line")), "the status row survives the expansion");
+  } finally {
+    capture(() => tui.close());
+    process.stdout.isTTY = tty;
+  }
 });
 
 test("tui: replayConversation clears the screen and rebuilds a resumed transcript", () => {

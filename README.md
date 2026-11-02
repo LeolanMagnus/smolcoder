@@ -1,12 +1,12 @@
-# smolcoder
+# slopcoder
 
-A smol coding agent for the models already running on your machine.
+A slop coding agent for the models already running on your machine.
 
 If you have Ollama or LM Studio running, you are two commands away from a coding assistant that reads your code, edits files, runs your tests and starts your dev server. No API key and no config file. Nothing leaves your machine except requests to the model server you chose.
 
 ```bash
-npm install -g smolcoder
-smol
+npm install -g slopcoder
+slop
 ```
 
 ## Setup
@@ -16,19 +16,19 @@ You need two things.
 1. **Node.js 18 or newer** from [nodejs.org](https://nodejs.org).
 2. **A local model server.** Either [Ollama](https://ollama.com) with a tool-capable model pulled (`ollama pull qwen3` is a good start), or [LM Studio](https://lmstudio.ai) with a model loaded and its local server running (Developer tab, then Start Server).
 
-Then install smolcoder and start it inside a project:
+Then install slopcoder and start it inside a project:
 
 ```bash
-npm install -g smolcoder
+npm install -g slopcoder
 cd your-project
-smol
+slop
 ```
 
-`npx smolcoder` works too if you would rather not install anything globally.
+`npx slopcoder` works too if you would rather not install anything globally.
 
-smolcoder finds your server, lists the models you already have, and opens a chat. It remembers the model and permission mode you used last time.
+slopcoder finds your server, lists the models you already have, and opens a chat. It remembers the model and permission mode you used last time.
 
-Both servers are found the same way, with nothing to set up: on their usual ports, on a port you changed (LM Studio's is read from its own settings, Ollama's from `OLLAMA_HOST`), inside Docker or Podman containers that publish the port, and on the host machine when smolcoder itself runs in WSL or a container.
+Both servers are found the same way, with nothing to set up: on their usual ports, on a port you changed (LM Studio's is read from its own settings, Ollama's from `OLLAMA_HOST`), inside Docker or Podman containers that publish the port, and on the host machine when slopcoder itself runs in WSL or a container.
 
 If your models run on a different computer, see [Using models on another machine](#using-models-on-another-machine).
 
@@ -62,7 +62,7 @@ The line under the input shows the mode, the model, the reasoning effort, how fu
 | `/clear` | Start a fresh session |
 | `/help`, `/exit` | Help and quit |
 
-Sessions are saved as you work, under `~/.smolcoder/sessions/`. `/sessions` lists the ones for this folder — pick one to resume, or start, rename or delete a session there. The same saved sessions appear in the web UI, and the ones from the web UI can be resumed in the terminal.
+Sessions are saved as you work, under `~/.slopcoder/sessions/`. `/sessions` lists the ones for this folder — pick one to resume, or start, rename or delete a session there. The same saved sessions appear in the web UI, and the ones from the web UI can be resumed in the terminal.
 
 ### Modes
 
@@ -77,22 +77,22 @@ File access stops at the project folder. In build mode, a command that reaches o
 ### Options
 
 ```bash
-smol                            # current folder
-smol path/to/project            # a specific project
-smol --model qwen3              # pick a model by partial name
-smol --effort off               # no thinking: fastest for long tool loops
-smol --mode auto                # never ask for approval
-smol --ctx 16384                # cap the context window
-smol --web                      # browser UI (see below)
-smol -p "fix the failing test"  # headless: run one prompt, print the transcript, exit
-smol -p "build the app" --verify "npm test"   # headless with an acceptance command
+slop                            # current folder
+slop path/to/project            # a specific project
+slop --model qwen3              # pick a model by partial name
+slop --effort off               # no thinking: fastest for long tool loops
+slop --mode auto                # never ask for approval
+slop --ctx 16384                # cap the context window
+slop --web                      # browser UI (see below)
+slop -p "fix the failing test"  # headless: run one prompt, print the transcript, exit
+slop -p "build the app" --verify "npm test"   # headless with an acceptance command
 ```
 
 With `--verify`, the command has to pass before the run counts as done. Failures go back to the agent to repair, six attempts by default. `--verify-attempts 12` allows more.
 
 ## Using models on another machine
 
-The models do not have to run on the computer you code on. A desktop with a big GPU can serve a laptop, and you can add as many machines as you have. Everything below happens inside smolcoder. There is no file to edit and no command to run.
+The models do not have to run on the computer you code on. A desktop with a big GPU can serve a laptop, and you can add as many machines as you have. Everything below happens inside slopcoder. There is no file to edit and no command to run.
 
 ### 1. Let the other machine accept connections
 
@@ -106,28 +106,28 @@ Ollama and LM Studio only answer their own computer until you tell them otherwis
 
 On Windows the firewall asks the first time the server listens on the network. Allow it for Private networks.
 
-### 2. Find it from smolcoder
+### 2. Find it from slopcoder
 
 Open the model picker: type `/models` in the terminal, or click the model name in the web UI. Choose **Find models on another machine**.
 
 - **Search my network** shows the range it is about to search, for example `192.168.1.0/24`, then looks for Ollama and LM Studio on it. This takes a few seconds. Every machine it finds is listed with what it runs, such as `gpu-box (192.168.1.50) · Ollama · 12 models`. Pick one and its models join your list. Pick again to add more.
-- **Enter an address** is for machines a search cannot reach: a VPN or Tailscale address, another subnet, or a server on the internet. Type an IP (`192.168.1.50`), a name (`gpu-box.local`), a host and port (`gpu-box:4321`) or a URL (`https://llm.example.com`). For a bare IP or name, smolcoder tries both servers' usual ports and works out which one is there.
+- **Enter an address** is for machines a search cannot reach: a VPN or Tailscale address, another subnet, or a server on the internet. Type an IP (`192.168.1.50`), a name (`gpu-box.local`), a host and port (`gpu-box:4321`) or a URL (`https://llm.example.com`). For a bare IP or name, slopcoder tries both servers' usual ports and works out which one is there.
 
-If no server is running on your own computer, smolcoder offers to find one on another machine at startup instead of exiting.
+If no server is running on your own computer, slopcoder offers to find one on another machine at startup instead of exiting.
 
 ### 3. Use it like any other model
 
 Models from other machines appear in the picker with the machine's name next to them, below the ones on your own computer. The status line shows where the current model runs, for example `qwen3:32b ollama @ gpu-box`.
 
-- Added machines are remembered and checked every time smolcoder starts. One that is switched off is skipped, and its models come back when it does.
+- Added machines are remembered and checked every time slopcoder starts. One that is switched off is skipped, and its models come back when it does.
 - The model you used last is remembered together with its machine, so the same model name on two machines is never confused.
 - In the web UI, sessions on different machines run at the same time. Sessions on the same machine take turns.
 - **Network hosts** in the model picker renames or removes a machine. If one stops answering because your router gave it a new address, **Look for it again** finds it and keeps its name.
-- Headless runs (`smol -p`) use the machines you already added. They never search the network.
+- Headless runs (`slop -p`) use the machines you already added. They never search the network.
 
 ### Before you add a machine
 
-smolcoder sends your code and prompts to the server you choose, and runs the tool calls that come back. A machine found by a search is never used until you pick it, so only pick machines you trust. For an address outside your own network over plain `http://`, smolcoder warns that the traffic is unencrypted and asks again before adding it.
+slopcoder sends your code and prompts to the server you choose, and runs the tool calls that come back. A machine found by a search is never used until you pick it, so only pick machines you trust. For an address outside your own network over plain `http://`, slopcoder warns that the traffic is unencrypted and asks again before adding it.
 
 ### If nothing is found
 
@@ -138,17 +138,17 @@ smolcoder sends your code and prompts to the server you choose, and runs the too
 
 ## The web UI
 
-`smol --web` opens a browser UI and prints a private link. The server only listens on your machine, and the link carries a random key.
+`slop --web` opens a browser UI and prints a private link. The server only listens on your machine, and the link carries a random key.
 
 - **Workspaces and sessions.** The sidebar lists your project folders, each with its own sessions. Run several at once and switch between them while they work.
-- **Sessions survive restarts.** Past sessions stay in the sidebar and resume with a click. Transcripts live under `~/.smolcoder/sessions/`.
+- **Sessions survive restarts.** Past sessions stay in the sidebar and resume with a click. Transcripts live under `~/.slopcoder/sessions/`.
 - **Paste screenshots and files.** Paste an image with `ctrl+v` or right-click and choose Paste, drop files onto the chat, or click the paperclip. Images go to the model when it can see them, and the chip warns you when it cannot. Text files are added to your message.
 - **Browser and terminal panels.** Preview the dev server the agent started, or open a shell in the workspace, next to the chat.
-- **One server for everything.** Running `smol --web` in another folder adds it to the UI that is already open.
+- **One server for everything.** Running `slop --web` in another folder adds it to the UI that is already open.
 
 ## MCP servers (optional)
 
-smolcoder can start [MCP](https://modelcontextprotocol.io) servers over stdio. Their tools join the agent's toolset as `mcp_<server>_<tool>`, so even a Blender viewport or a design tool can be driven from the same chat. Add them to `~/.smolcoder.json`:
+slopcoder can start [MCP](https://modelcontextprotocol.io) servers over stdio. Their tools join the agent's toolset as `mcp_<server>_<tool>`, so even a Blender viewport or a design tool can be driven from the same chat. Add them to `~/.slopcoder.json`:
 
 ```json
 {
@@ -159,11 +159,11 @@ smolcoder can start [MCP](https://modelcontextprotocol.io) servers over stdio. T
 ```
 
 - Adding an entry is the trust decision: everything a server exposes is callable without further prompts. Only configure servers you would run their commands from.
-- Up to twelve MCP tools are added by default, in config order — every schema is billed against the model's context window on every request. Raise the total with `"maxMcpTools"` in `~/.smolcoder.json` (for example `28` for two 14-tool servers).
+- Up to twelve MCP tools are added by default, in config order — every schema is billed against the model's context window on every request. Raise the total with `"maxMcpTools"` in `~/.slopcoder.json` (for example `28` for two 14-tool servers).
 - Plan mode hides MCP tools unless the server sets `"allowInPlan": true`.
 - Per server: `command` (required), `args`, `env`, `timeoutMs` (default 120000), `enabled: false` to keep an entry but skip it.
 - Servers start with the first message of a session. A server that fails to start is reported in one line and the session continues without it.
-- When a tool returns an image — a Blender render, a screenshot — it is saved under `.smolcoder/mcp/` in the workspace and attached to the conversation so a vision model can look at the result.
+- When a tool returns an image — a Blender render, a screenshot — it is saved under `.slopcoder/mcp/` in the workspace and attached to the conversation so a vision model can look at the result.
 - On Windows, if `uvx` is not found directly, use `"command": "cmd", "args": ["/c", "uvx", "mcp-for-blender"]`.
 
 ## Skills (optional)
@@ -180,7 +180,7 @@ description: Clean up a sculpted mesh with a retopology pass before UV unwrappin
 2. ...
 ```
 
-Put skills anywhere smolcoder looks: `.smolcoder/skills/` or `.claude/skills/` in the workspace, or `~/.smolcoder/skills/` and `~/.claude/skills/` for every project. On a name clash the more specific folder wins.
+Put skills anywhere slopcoder looks: `.slopcoder/skills/` or `.claude/skills/` in the workspace, or `~/.slopcoder/skills/` and `~/.claude/skills/` for every project. On a name clash the more specific folder wins.
 
 - Every skill's name and description ride in the system prompt (capped, so a small context window stays usable); the full text loads only when the agent needs it, through the `skill` tool.
 - The agent loads a skill automatically when a task matches its description. "Use the retopology skill" also works.
@@ -189,12 +189,12 @@ Put skills anywhere smolcoder looks: `.smolcoder/skills/` or `.claude/skills/` i
 
 ## Why it works well with local models
 
-Local models are free and private, but they give you less to work with. The context window is small, generation is slower, and long instructions get lost. smolcoder is built around those limits.
+Local models are free and private, but they give you less to work with. The context window is small, generation is slower, and long instructions get lost. slopcoder is built around those limits.
 
 - **It stays out of the model's way.** A short system prompt and ten simple tools (six in plan mode) leave most of the window for your code. Optional MCP tools join the same set, capped at twelve by default (`"maxMcpTools"` raises it).
-- **It watches the real window.** It asks the server how much context is actually loaded, shows a meter, and keeps room for the reply. A model that advertises a 128k window is often loaded with 4k, and smolcoder budgets for the 4k.
+- **It watches the real window.** It asks the server how much context is actually loaded, shows a meter, and keeps room for the reply. A model that advertises a 128k window is often loaded with 4k, and slopcoder budgets for the 4k.
 - **It tidies up as it goes, not just before the window fills.** Once a large file is written, its body is dropped from the conversation immediately — the code is on disk and can be re-read. Old file reads and command output are cleared next. Only then does it ask the model for a short handover. Your request and the checklist are never summarized away.
-- **It keeps the plan outside the conversation.** The to-do list and the notes for the current step live in smolcoder itself, so they survive any summary. If a long run has no plan, the agent is reminded once to make one; step text is kept short.
+- **It keeps the plan outside the conversation.** The to-do list and the notes for the current step live in slopcoder itself, so they survive any summary. If a long run has no plan, the agent is reminded once to make one; step text is kept short.
 - **It uses the waiting time.** While a long command runs, the same model can prepare that handover in the background. Coding always comes first.
 - **It recovers from hiccups.** A stalled stream, a cut-off reply or a tool call that keeps failing gets retried or stopped with a clear message. Large files are written in appendable parts, and a cut-off write keeps what it already generated instead of starting over.
 
@@ -209,7 +209,7 @@ The full mechanics are in [docs/how-it-works.md](docs/how-it-works.md): the cont
 
 ## Contributing
 
-Issues and pull requests are welcome at [github.com/leonvanzyl/smolcoder](https://github.com/leonvanzyl/smolcoder). Clone it, run `npm install`, then `npm test`.
+Issues and pull requests are welcome at [github.com/LeolanMagnus/slopcoder](https://github.com/LeolanMagnus/slopcoder). Clone it, run `npm install`, then `npm test`.
 
 ## License
 

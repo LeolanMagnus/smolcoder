@@ -52,7 +52,7 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   { name: "statistic", desc: "Total tokens spent on this project" },
   { name: "clear", desc: "Start a fresh session" },
   { name: "help", desc: "Show help" },
-  { name: "exit", desc: "Quit smolcoder (web: close this session)" },
+  { name: "exit", desc: "Quit slopcoder (web: close this session)" },
 ];
 
 export { MODE_ORDER };
@@ -128,13 +128,13 @@ export function autoPickModel(
 export function noBackendsMessage(): string {
   return (
     c.red("No usable model found.") +
-    `\n\nsmolcoder connects to a running model server; it does not scan installed apps or drives.\n` +
+    `\n\nslopcoder connects to a running model server; it does not scan installed apps or drives.\n` +
     `  · ${c.bold("Ollama")}: start the app (or run: ollama serve), then check: ollama list\n` +
     `    Found on this computer, at ${c.dim("$OLLAMA_HOST")}, and in Docker containers that publish its port.\n` +
     `    If the list is empty, run: ollama pull qwen3\n` +
     `  · ${c.bold("LM Studio")}: load a model and start Local Server in the Developer tab (any port).\n` +
-    `  · ${c.bold("Another machine")}: start smol in a terminal or with --web and choose "Find models on another machine".\n\n` +
-    `Then run smol again.`
+    `  · ${c.bold("Another machine")}: start slop in a terminal or with --web and choose "Find models on another machine".\n\n` +
+    `Then run slop again.`
   );
 }
 
@@ -963,7 +963,7 @@ export class Session {
   private async manageSessions(): Promise<void> {
     const { ui } = this;
     if (!this.store) {
-      ui.warn("Sessions are saved in the web UI only. Run smol --web for switchable, resumable sessions.");
+      ui.warn("Sessions are saved in the web UI only. Run slop --web for switchable, resumable sessions.");
       return;
     }
     const metas = this.workspaceMetas();
