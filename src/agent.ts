@@ -13,6 +13,7 @@ import {
   Mode,
   MODE_LABELS,
   commandOf,
+  normalizeToolName,
   ToolContext,
 } from "./tools/index";
 import { ensureMcpStarted, mcpNeedsStart, mcpSpecsFor, takeMcpNotes } from "./mcp";
@@ -516,6 +517,7 @@ export class Agent {
 
         for (const call of result.toolCalls) {
           if (signal.aborted) throw abortError();
+          call.name = normalizeToolName(call.name);
           this.ui.toolCall(
             call.name,
             call.parseError ? { __raw: (call.rawArgs ?? "").slice(0, 80) } : call.args

@@ -62,6 +62,36 @@ export interface Config {
   maxMcpTools?: number;
 }
 
+/** One-time move of the pre-rename config file and data directory. The
+ * slopcoder rename changed both paths; without this, an existing install
+ * looks empty (no saved hosts, model or sessions). Only moves when the new
+ * path is absent, so it can never overwrite anything created since. */
+export function migrateLegacyBranding(paths: {
+  configPath?: string;
+  dataDir?: string;
+  legacyConfigPath?: string;
+  legacyDataDir?: string;
+} = {}): boolean {
+  const legacyConfigPath = paths.legacyConfigPath ?? path.join(os.homedir(), ".smolcoder.json");
+  const legacyDataDir = paths.legacyDataDir ?? path.join(os.homedir(), ".smolcoder");
+  const moves: Array<[string, string]> = [
+    [legacyConfigPath, paths.configPath ?? CONFIG_PATH],
+    [legacyDataDir, paths.dataDir ?? DATA_DIR],
+  ];
+  let moved = false;
+  for (const [from, to] of moves) {
+    try {
+      if (fs.existsSync(from) && !fs.existsSync(to)) {
+        fs.renameSync(from, to);
+        moved = true;
+      }
+    } catch {
+      /* keep the old location usable if the move fails */
+    }
+  }
+  return moved;
+}
+
 export function loadConfig(): Config {
   try {
     const cfg = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));

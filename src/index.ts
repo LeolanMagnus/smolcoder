@@ -12,7 +12,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { Agent } from "./agent";
-import { DATA_DIR, loadConfig } from "./config";
+import { DATA_DIR, loadConfig, migrateLegacyBranding } from "./config";
 import { ContextManager } from "./context";
 import { EventBus } from "./events";
 import { terminalLogo } from "./logo";
@@ -197,6 +197,7 @@ function prefsOf(args: CliArgs): SessionPrefs {
 // ---------------------------------------------------------------------------
 
 async function main(): Promise<void> {
+  migrateLegacyBranding();
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     console.log(HELP);

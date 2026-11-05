@@ -55,6 +55,10 @@ export function normalizeMode(value: unknown, fallback: Mode = "build"): Mode {
 
 const TOOL_RESULT_CAP = 10000; // chars — fallback safety net when the context manager sets no per-request cap
 
+export function normalizeToolName(name: string): string {
+  return name === "grep_code" ? "search" : name;
+}
+
 export function buildToolSpecs(mode: Mode): ToolSpec[] {
   const read: ToolSpec[] = [
     {
@@ -223,6 +227,7 @@ export async function executeTool(
   ctx: ToolContext,
   signal?: AbortSignal
 ): Promise<string> {
+  name = normalizeToolName(name);
   try {
     let result: string;
     switch (name) {

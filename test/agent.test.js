@@ -57,6 +57,20 @@ test("alternating unchanged reads stop with a recoverable error before the model
   assert.match(agent.messages.at(-1).content, /Do not restart the same reads/);
 });
 
+test("a model tool call named grep_code runs the search tool", async () => {
+  const provider = scriptedProvider([
+    { toolCalls: [{ id: "g1", name: "grep_code", args: { pattern: "needle" } }] },
+    { content: "done" },
+  ]);
+  const agent = makeAgent(provider, fakeUi());
+  fs.writeFileSync(path.join(agent.toolCtx.workspace, "haystack.txt"), "alpha\nneedle here\n");
+  await agent.runTurn("find the needle");
+  const toolMsg = provider.seen[1].find((m) => m.role === "tool");
+  assert.ok(toolMsg);
+  assert.match(toolMsg.content, /haystack\.txt:2: needle here/);
+  assert.equal(agent.messages.find((m) => m.toolCalls?.[0]?.id === "g1").toolCalls[0].name, "search");
+});
+
 test("implicit plan creation renders once; showing it does not re-arm its completion nudge", async () => {
   const provider = scriptedProvider([
     {toolCalls:[{id:'p1',name:'plan',args:{steps:'Implement; Test'}}]},
