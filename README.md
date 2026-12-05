@@ -222,6 +222,7 @@ Put skills anywhere slopcoder looks: `.slopcoder/skills/` or `.claude/skills/` i
 - The agent loads a skill automatically when a task matches its description. "Use the retopology skill" also works.
 - The `skill` tool works in plan mode too — skills are read-only instructions.
 - A skill added while a session is running is found without a restart.
+- When a long session compacts, the loaded skill's text drops out with the history, so the hand-over note keeps a line saying which skills are still in force and to re-load one if its steps are gone.
 
 ## Why it works well with local models
 

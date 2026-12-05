@@ -50,6 +50,8 @@ export interface CompactState {
   commandsRun: string[];
   planLine?: string | null;
   verificationLine?: string;
+  /** "Skills loaded and in force…" — see skills.renderLoadedSkillsLine. */
+  skillsLine?: string | null;
 }
 
 /** Tool-call args for a tool-result message (the call lives on the preceding
@@ -424,6 +426,11 @@ export class ContextManager {
     // The plan goes first: it is the model's map of the task.
     const facts: string[] = [];
     if (state.planLine) facts.push(state.planLine);
+    // Then the loaded skills: their SKILL.md text lived in the transcript and
+    // is gone now, so this line is what tells the model a workflow is still in
+    // force — and to re-load it rather than improvise. Ahead of the (long)
+    // file list so the note's tail truncation cannot drop it.
+    if (state.skillsLine) facts.push(state.skillsLine);
     if (state.filesTouched.size) {
       facts.push(`Files created/modified so far: ${[...state.filesTouched].slice(-30).join(", ")}`);
     }
@@ -459,7 +466,7 @@ export class ContextManager {
                 `In progress: what was being worked on when the log ends, and its current state.\n` +
                 `Next: the next concrete step.\n` +
                 `Notes: key decisions, gotchas, exact names/APIs/values the agent must not forget, and any unresolved errors.\n` +
-                `Keep it under 180 words. Preserve exact module exports, function signatures and required argument shapes. Do not repeat the goal, plan or file list: the harness adds those separately. Never treat a failed check as completed work.\n\n` +
+                `Keep it under 180 words. Preserve exact module exports, function signatures and required argument shapes. Do not repeat the goal, plan, loaded skills or file list: the harness adds those separately. Never treat a failed check as completed work.\n\n` +
                 (state.planLine ? `Current plan:\n${truncateEnd(state.planLine, 1600)}\n\n` : "") +
                 (previous ? `Previous hand-over (retain still-relevant decisions):\n${truncateEnd(previous, 2400)}\n\n` : "") +
                 `Session log (oldest first, long outputs shortened):\n${transcript}`,

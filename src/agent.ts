@@ -17,6 +17,7 @@ import {
   ToolContext,
 } from "./tools/index";
 import { ensureMcpStarted, mcpNeedsStart, mcpSpecsFor, takeMcpNotes } from "./mcp";
+import { renderLoadedSkillsLine } from "./skills";
 import { recoverTruncatedWriteArgs } from "./tools/fs-tools";
 import { AgentUI } from "./ui";
 import { c, fmtDuration } from "./util";
@@ -147,6 +148,16 @@ export class Agent {
     if (mode !== prev && this.messages.length > 1) this.pendingModeNote = MODE_CHANGE_NOTE[mode];
   }
 
+  /** Swap the system prompt in place — same mode, same tools, so nothing else
+   * moves (no mode-change note). The head of the transcript just changed size,
+   * so the usage anchor no longer covers it: drop it and re-estimate from
+   * chars. Used when the skills list changes mid-session. */
+  setSystemPrompt(systemPrompt: string): void {
+    this.systemPrompt = systemPrompt;
+    this.messages[0] = { role: "system", content: systemPrompt };
+    this.ctxMgr.resetAnchor();
+  }
+
   setProvider(provider: Provider): void {
     this.ctxMgr.cancelBackground(true);
     this.provider = provider;
@@ -235,7 +246,7 @@ export class Agent {
     const failure = this.verificationResult && !this.verificationResult.passed
       ? `\nLast acceptance failure (actual command output; resolve before completion):\n${truncateMiddle(this.verificationResult.output, 1800)}` : "";
     const progress = this.progressFailure ? `\nLast project check failure (may predate subsequent edits):\n${truncateMiddle(this.progressFailure, 1800)}` : "";
-    return { originalRequest: this.originalRequest, currentRequest: this.currentRequest, verificationLine: this.verificationInstruction() + failure + progress, filesTouched: this.toolCtx.filesTouched, commandsRun: this.toolCtx.commandsRun, planLine: this.toolCtx.plan.compactLine() };
+    return { originalRequest: this.originalRequest, currentRequest: this.currentRequest, verificationLine: this.verificationInstruction() + failure + progress, filesTouched: this.toolCtx.filesTouched, commandsRun: this.toolCtx.commandsRun, planLine: this.toolCtx.plan.compactLine(), skillsLine: renderLoadedSkillsLine(this.toolCtx.skillsLoaded) };
   }
 
   private async checkProgress(signal: AbortSignal): Promise<boolean> {

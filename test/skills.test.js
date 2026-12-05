@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const { discoverSkills, loadSkill, renderSkillsPrompt } = require("../dist/skills");
+const { discoverSkills, loadSkill, renderSkillsPrompt, renderLoadedSkillsLine } = require("../dist/skills");
 const { buildToolSpecs, executeTool } = require("../dist/tools/index");
 const { buildSystemPrompt } = require("../dist/prompt");
 
@@ -99,7 +99,7 @@ test("the skill tool is available in every mode and lists/loads skills", async (
   for (const mode of ["plan", "build", "auto"]) {
     assert.ok(buildToolSpecs(mode).some((t) => t.name === "skill"), mode);
   }
-  const ctx = { workspace: ws, filesTouched: new Set(), commandsRun: [], skillsLoaded: new Set(), skillsLoaded: new Set() };
+  const ctx = { workspace: ws, filesTouched: new Set(), commandsRun: [], skillsLoaded: new Set() };
   assert.match(await executeTool("skill", { action: "list" }, ctx), /retro \(project\) — Retopo pass\./);
   assert.match(await executeTool("skill", { action: "load", name: "retro" }, ctx), /STEP-ONE marker/);
   assert.deepEqual([...ctx.skillsLoaded], ["retro"], "a successful load is recorded for the status row");
@@ -107,6 +107,17 @@ test("the skill tool is available in every mode and lists/loads skills", async (
   assert.deepEqual([...ctx.skillsLoaded], ["retro"], "a failed load records nothing");
   assert.match(await executeTool("skill", {}, ctx), /action must be/);
   assert.deepEqual([...ctx.skillsLoaded], ["retro"]);
+});
+
+test("renderLoadedSkillsLine: null when nothing is loaded, coaching otherwise", () => {
+  assert.equal(renderLoadedSkillsLine(new Set()), null);
+  assert.equal(renderLoadedSkillsLine(null), null, "a toolCtx without the field must not crash compaction");
+  const line = renderLoadedSkillsLine(new Set(["Retro"]));
+  assert.match(line, /Skills loaded and in force for this task: retro/);
+  assert.match(line, /load the skill again/, "the note tells the model to re-load the dropped text");
+  const many = renderLoadedSkillsLine(new Set(Array.from({ length: 10 }, (_, i) => `s${i}`)));
+  assert.match(many, /s7 \+2 more/, "8 names max, the rest pointed at skill list");
+  assert.ok(many.length < 400, "the line stays small enough for the note's head");
 });
 
 test("buildSystemPrompt appends the skills section", () => {

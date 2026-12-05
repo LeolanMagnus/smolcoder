@@ -396,8 +396,8 @@ export class Session {
   usageForWorkspace: ((excludeId: string) => ProjectTokens) | null = null;
 
   private readonly agentsMd: string | null;
-  /** Compact "Available skills" list, discovered once per session. */
-  private readonly skillsSection: string | null;
+  /** Compact "Available skills" list; refreshed before each turn. */
+  private skillsSection: string | null;
   private readonly prefs: SessionPrefs;
   private readonly help: string;
   private readonly store?: SessionStore;
@@ -455,6 +455,17 @@ export class Session {
     reportCompactions(this.bus, ui);
     this.bus.on("context_update", () => ui.refresh());
     this.persist();
+  }
+
+  /** Re-scan the skill folders before each turn so a skill added (or edited)
+   * mid-session rides in the system prompt without a restart — the `skill`
+   * tool already discovers fresh on every call. Only the system message
+   * changes: same mode, same tools, no mode-change note. */
+  private refreshSkills(): void {
+    const section = renderSkillsPrompt(discoverSkills(this.workspace));
+    if (section === this.skillsSection) return;
+    this.skillsSection = section;
+    this.agent.setSystemPrompt(this.sysPrompt(this.agent.mode));
   }
 
   private sysPrompt(mode: Mode): string {
@@ -755,6 +766,7 @@ export class Session {
       }
 
       try {
+        this.refreshSkills();
         await agent.runTurn(input, attachments);
         this.afterTurn();
         this.onTurnDone?.();

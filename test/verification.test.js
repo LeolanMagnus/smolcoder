@@ -28,7 +28,7 @@ async function removeWorkspace(dir) {
 
 function setup(t, chat, verification) {
   const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'slop-verify-'));
-  const ctx = {workspace,plan:new Plan(),taskManager:new TaskManager(workspace),filesTouched:new Set(),commandsRun:[]};
+  const ctx = {workspace,plan:new Plan(),taskManager:new TaskManager(workspace),filesTouched:new Set(),commandsRun:[],skillsLoaded:new Set()};
   t.after(async()=>{ctx.taskManager.killAll();await removeWorkspace(workspace);});
   const ui = {token(){},thinking(){},toolCall(){},toolResult(){},println(){},status(){},warn(){},error(){},startSpinner(){},stopSpinner(){},turnEnd(){},planUpdated(){}};
   const provider = {label:'fake',modelId:'fake',contextWindow:8000,maxOutputTokens:2000,setEffort(){},effortLabel(){return null;},chat};

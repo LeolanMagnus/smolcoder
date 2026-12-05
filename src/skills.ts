@@ -22,6 +22,7 @@ const DESCRIPTION_CAP = 160; // chars per entry in the prompt list
 const PROMPT_SECTION_CAP = 3000; // chars of the whole skills section (~750 tokens)
 const MAX_PROMPT_SKILLS = 24;
 const SKILL_TEXT_CAP = 12000; // chars of a loaded SKILL.md
+const MAX_LOADED_NAMES = 8; // names in the compaction state note's skills line
 
 /** The folders searched for skills, most specific first. `home` is a
  * parameter so tests never touch the real home directory. */
@@ -114,6 +115,24 @@ export function loadSkill(skills: SkillInfo[], name: string, loaded?: Set<string
   if (text.length > SKILL_TEXT_CAP) text = text.slice(0, SKILL_TEXT_CAP) + "\n[SKILL.md was truncated here to save context.]";
   loaded?.add(skill.name);
   return `Skill "${skill.name}" (${skill.source}):\n\n${text}`;
+}
+
+/** The loaded-skills line of the compaction state note. A loaded SKILL.md is
+ * conversation history, so compaction drops its text; without this line the
+ * model would not even know it had committed to a workflow, and would carry
+ * on without its steps. Placed early in the note (ahead of the file list) so
+ * the note's own truncation cannot eat it, and it coaches a re-load, which is
+ * cheaper and more reliable than trusting the model-written summary. */
+export function renderLoadedSkillsLine(loaded?: Iterable<string> | null): string | null {
+  if (!loaded) return null;
+  const names = [...loaded].map((n) => String(n).trim().toLowerCase()).filter(Boolean);
+  if (!names.length) return null;
+  const shown = names.slice(0, MAX_LOADED_NAMES).join(", ");
+  const rest = names.length - MAX_LOADED_NAMES;
+  return (
+    `Skills loaded and in force for this task: ${shown}${rest > 0 ? ` +${rest} more (skill {"action":"list"})` : ""}. ` +
+    `Their instructions were dropped with the transcript — if you no longer hold the steps, load the skill again before continuing.`
+  );
 }
 
 /** Human-readable inventory, for the skill tool's "list" action. */

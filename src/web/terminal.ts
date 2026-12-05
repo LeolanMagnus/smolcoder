@@ -127,8 +127,17 @@ export class Terminal {
 
   close(): void {
     this.closed = true;
-    if (this.proc?.pid) killTree(this.proc.pid);
+    const proc = this.proc;
     this.proc = null;
+    if (proc?.pid) killTree(proc.pid);
+    // taskkill is asynchronous and can miss a shell that is mid-respawn; the
+    // child's stdio pipes then keep the event loop alive long after the tab is
+    // gone (a test process that never exits). Destroying the pipes drops those
+    // handles, so closing is deterministic whatever taskkill is doing.
+    try { proc?.kill(); } catch { /* already gone */ }
+    for (const s of [proc?.stdin, proc?.stdout, proc?.stderr]) {
+      try { s?.destroy(); } catch { /* already gone */ }
+    }
   }
 
   private ingest(text: string): void {

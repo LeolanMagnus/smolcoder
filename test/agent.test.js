@@ -385,3 +385,15 @@ test("a mid-turn switch to plan skips acceptance instead of failing the turn", a
   assert.equal(agent.outcome, "completed", "the plan-mode turn finishes instead of throwing");
   assert.equal(agent.lastError, null);
 });
+
+test("a loaded skill survives compaction as a fact in the state note", async () => {
+  const ws = fs.mkdtempSync(path.join(os.tmpdir(), "tc-agent-"));
+  const toolCtx = { workspace: ws, taskManager: new TaskManager(ws), plan: new Plan(), filesTouched: new Set(), commandsRun: [], skillsLoaded: new Set(["retro"]) };
+  const agent = new Agent(scriptedProvider([{ content: "done" }]), "build", "sys", toolCtx,
+    new ContextManager(8000, 2000), new EventBus(), fakeUi(), true, 20);
+  agent.messages.push({ role: "user", content: "step one marker " + "x".repeat(4000) });
+  await agent.compactNow(true, true);
+  const note = agent.messages.find((m) => m.compactNote);
+  assert.ok(note, "compaction produced a state note");
+  assert.match(note.content, /Skills loaded and in force for this task: retro/);
+});

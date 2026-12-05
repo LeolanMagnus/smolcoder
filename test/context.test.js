@@ -233,16 +233,25 @@ test("manage: tier 1 evicts old tool output, summarizer runs with thinking off",
   }
   const r2 = await cm2.manage(msgs2, tools, provider, {
     originalRequest: "build the thing", currentRequest: "more", filesTouched: new Set(), commandsRun: ["npm test"], planLine: null,
+    skillsLine: 'Skills loaded and in force for this task: retro. Their instructions were dropped with the transcript — if you no longer hold the steps, load the skill again before continuing.',
   });
   assert.ok(["compacted", "floor"].includes(r2.report.action));
   assert.equal(calls.length, 1, "summarizer called once");
   assert.equal(calls[0].opts.effortOverride, "off", "summary must not think");
   assert.ok(calls[0].opts.maxTokens <= 700);
+  assert.ok(!/loaded skills/.test(JSON.stringify(calls[0].messages[0])), "the summarizer is told not to repeat loaded skills");
   assert.equal(r2.messages[0].content, "sys");
   assert.equal(r2.messages[1].compactNote, true);
   assert.match(r2.messages[1].content, /Hand-over notes/);
   assert.match(r2.messages[1].content, /Recent commands: npm test/);
   assert.match(r2.messages[1].content, /Current request \(what you are working on NOW\): more/);
+  // The loaded skill survives compaction as a fact, ahead of the model prose:
+  // the SKILL.md text itself is history by now.
+  assert.match(r2.messages[1].content, /Skills loaded and in force for this task: retro/);
+  assert.ok(
+    r2.messages[1].content.indexOf("Skills loaded and in force") < r2.messages[1].content.indexOf("Hand-over notes:"),
+    "the skills line sits in the harness facts, not in the model-written summary"
+  );
   // A second compaction must not stack notes.
   const r3 = await cm2.manage([r2.messages[0], r2.messages[1], ...msgs2.slice(1)], tools, provider, {
     originalRequest: "build the thing", filesTouched: new Set(), commandsRun: [], planLine: null,
