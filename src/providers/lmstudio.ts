@@ -107,6 +107,7 @@ export class LmStudioProvider implements Provider {
   readonly maxOutputTokens: number;
   private effort: Effort | null = null;
   private effortUnsupported = false;
+  private loopUnsupported = false;
 
   constructor(
     private baseUrl: string,
@@ -159,6 +160,12 @@ export class LmStudioProvider implements Provider {
       tools: tools.length ? toWireTools(tools) : undefined,
       max_tokens: opts.maxTokens ?? this.maxOutputTokens,
     };
+    // Strata loop-adapter overrides (OpenAI-compat extra fields); the latch
+    // below keeps non-Strata servers working if they reject unknown fields.
+    if (opts.loopPasses !== undefined && !this.loopUnsupported) {
+      base.loop_passes = opts.loopPasses;
+      if (opts.loopDirectT1) base.loop_direct_t1 = true;
+    }
     const wireEffort = mapEffort(effort, this.reasoning);
     if (wireEffort && !this.effortUnsupported) {
       base.reasoning_effort = wireEffort;
@@ -186,6 +193,14 @@ export class LmStudioProvider implements Provider {
       if (base.reasoning_effort && /returned 4\d\d/.test(msg) && /reasoning|effort/i.test(msg)) {
         this.effortUnsupported = true;
         delete base.reasoning_effort;
+        return await this.chain(base, opts, started);
+      }
+      // Same latch for Strata-only loop fields: a plain server that rejects
+      // them keeps working, the retry just omits them from then on.
+      if (base.loop_passes !== undefined && /returned 4\d\d/.test(msg) && /loop_passes|loop_direct_t1|unknown (field|parameter|property)/i.test(msg)) {
+        this.loopUnsupported = true;
+        delete base.loop_passes;
+        delete base.loop_direct_t1;
         return await this.chain(base, opts, started);
       }
       throw err;

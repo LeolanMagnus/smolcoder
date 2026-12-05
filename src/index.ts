@@ -20,6 +20,7 @@ import { Plan } from "./plan";
 import { buildSystemPrompt, loadAgentsMd } from "./prompt";
 import { discoverSkills, renderSkillsPrompt } from "./skills";
 import { Effort } from "./providers/types";
+import { LoopConfig, LoopPolicy, resolveLoopConfig } from "./loop-policy";
 import {
   effortAdvice,
   makeProvider,
@@ -56,6 +57,9 @@ interface CliArgs {
   verify?: string;
   verifyAttempts?: number;
   effort?: Effort | null; // null = explicit "default"
+  /** Strata loop-adapter policy override (else env / config / auto). */
+  loop?: LoopPolicy;
+  loopPasses?: number;
   web?: boolean;
   webPort?: number;
   help?: boolean;
@@ -104,6 +108,20 @@ function parseArgs(argv: string[]): CliArgs {
         console.error(`Unknown effort "${v}". Use off, low, medium, high, or default.`);
         process.exit(1);
       }
+    } else if (a === "--loop") {
+      const v = argv[++i];
+      if (v === "auto" || v === "always" || v === "never") args.loop = v;
+      else {
+        console.error(`Unknown loop policy "${v}". Use auto, always, or never.`);
+        process.exit(1);
+      }
+    } else if (a === "--loop-passes") {
+      const v = Number.parseInt(argv[++i], 10);
+      if (!Number.isFinite(v) || v < 1) {
+        console.error("--loop-passes needs a positive integer.");
+        process.exit(1);
+      }
+      args.loopPasses = v;
     } else if (a === "--verify") {
       args.verify = argv[++i];
       if (!args.verify?.trim()) throw new Error('--verify needs an acceptance command');
@@ -145,6 +163,9 @@ ${c.bold("Options:")}
   --verify <command>           headless acceptance gate; automatically repair failures
   --verify-attempts <count>     maximum acceptance checks (default 6; requires --verify)
   --effort <level>             reasoning effort: off, low, medium, high, default
+  --loop <policy>              Strata loop_passes: auto (classify per task),
+                               always (N passes), never (omit the field)
+  --loop-passes <N>            passes used in loop mode (default 2)
   --web [port]                 browser UI (default port ${DEFAULT_WEB_PORT}): a sidebar of your
                                workspaces and sessions, an embedded browser and
                                terminal panel. Run it from anywhere; a second
@@ -191,7 +212,7 @@ function installSignalCleanup(cleanup: () => void): void {
 }
 
 function prefsOf(args: CliArgs): SessionPrefs {
-  return { mode: args.mode, model: args.model, ctx: args.ctx, effort: args.effort };
+  return { mode: args.mode, model: args.model, ctx: args.ctx, effort: args.effort, loop: args.loop, loopPasses: args.loopPasses };
 }
 
 // ---------------------------------------------------------------------------
@@ -253,7 +274,8 @@ async function runHeadless(args: CliArgs): Promise<void> {
   if (skillsSection) ui.status(`· ${skills.length} skill${skills.length === 1 ? "" : "s"} available`);
   const systemPrompt = buildSystemPrompt({ workspace: args.workspace, mode, shellLabel: shell.label, agentsMd, skills: skillsSection });
   const agent = new Agent(provider, mode, systemPrompt, toolCtx, ctxMgr, bus, ui, false, 1000,
-    args.verify ? { command: args.verify, maxAttempts: args.verifyAttempts } : undefined);
+    args.verify ? { command: args.verify, maxAttempts: args.verifyAttempts } : undefined,
+    resolveLoopConfig({ policy: args.loop, passes: args.loopPasses }, { policy: cfg.loopPolicy, passes: cfg.loopPasses }));
   reportCompactions(bus, ui);
   process.on("exit", () => { shutdownMcp(); taskManager.killAll(); });
   installSignalCleanup(() => { shutdownMcp(); taskManager.killAll(); });

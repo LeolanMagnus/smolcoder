@@ -466,7 +466,7 @@ export class ContextManager {
             },
           ],
           [],
-          { effortOverride: "off", maxTokens: Math.min(700, this.reserve), signal: opts.signal, timeoutMs: 45_000, background: opts.background }
+          { effortOverride: "off", maxTokens: Math.min(700, this.reserve), signal: opts.signal, timeoutMs: 45_000, background: opts.background, loopPasses: 1 }
         );
         if (!res.truncated) narrative = truncateEnd(res.content.trim(), Math.min(2800, Math.max(600, Math.floor(this.usableWindow() * 0.3))));
       } catch (err) {

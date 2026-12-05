@@ -7,6 +7,7 @@ import { randomBytes } from "crypto";
 import * as os from "os";
 import { Agent } from "./agent";
 import { Config, loadConfig, updateConfig } from "./config";
+import { LoopPolicy, resolveLoopConfig } from "./loop-policy";
 import { ContextManager } from "./context";
 import { detectAll, DetectedModel, resolveContextWindow } from "./detect";
 import { EventBus } from "./events";
@@ -34,6 +35,9 @@ export interface SessionPrefs {
   baseUrl?: string;
   ctx?: number;
   effort?: Effort | null;
+  /** Strata loop-adapter CLI override; env/config fill the rest (see loop-policy.ts). */
+  loop?: LoopPolicy;
+  loopPasses?: number;
 }
 
 export const SLASH_COMMANDS: SlashCommand[] = [
@@ -437,7 +441,9 @@ export class Session {
     this.skillsSection = renderSkillsPrompt(discoverSkills(workspace));
     // The step cap is a runaway-loop backstop, not a work limit — esc/ctrl+c
     // is the user's real kill switch, so set it far above any legitimate task.
-    this.agent = new Agent(provider, mode0, this.sysPrompt(mode0), this.toolCtx, this.ctxMgr, this.bus, ui, true, 1000);
+    this.agent = new Agent(provider, mode0, this.sysPrompt(mode0), this.toolCtx, this.ctxMgr, this.bus, ui, true, 1000,
+      undefined,
+      resolveLoopConfig({ policy: prefs.loop, passes: prefs.loopPasses }, { policy: cfg.loopPolicy, passes: cfg.loopPasses }));
 
     ui.slashCommands = SLASH_COMMANDS;
     ui.hintLeft = workspace.replace(os.homedir(), "~");

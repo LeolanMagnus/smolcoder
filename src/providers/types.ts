@@ -89,6 +89,11 @@ export interface ChatOptions {
   effortOverride?: Effort;
   /** Cap the reply for this one call (summaries stay short by construction). */
   maxTokens?: number;
+  /** Per-request Strata loop-adapter override: 1 = fast (no extra passes),
+   * N>=2 = deep thinking. Omitted = server default (plain backends ignore it). */
+  loopPasses?: number;
+  /** Optimized bypass for direct (non-thinking) requests; only sent with loopPasses. */
+  loopDirectT1?: boolean;
   /** Whole-request deadline and maximum silence between network chunks. */
   timeoutMs?: number;
   idleTimeoutMs?: number;

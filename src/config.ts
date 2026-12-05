@@ -6,6 +6,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { Effort } from "./providers/types";
+import { LoopPolicy } from "./loop-policy";
 import { Mode, normalizeMode } from "./tools/index";
 
 // SLOPCODER_CONFIG points tests at a scratch file so they never touch the
@@ -51,6 +52,11 @@ export interface Config {
   lastModelUrl?: string;
   lastMode?: Mode;
   effort?: Effort | null;
+  /** Strata loop-adapter policy: auto (classify per task), always (N passes),
+   * never (never send loop_passes). Overridden by --loop / SMOLCODER_LOOP_POLICY. */
+  loopPolicy?: LoopPolicy;
+  /** N for loop mode; default 2. Overridden by --loop-passes / SMOLCODER_LOOP_PASSES. */
+  loopPasses?: number;
   hosts?: SavedHost[];
   /** Reply theme: "auto" detects the terminal (default), or force dark/light. */
   theme?: "auto" | "dark" | "light";

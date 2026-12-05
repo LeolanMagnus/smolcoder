@@ -26,6 +26,7 @@ import { truncateMiddle } from "./util";
 import { createHash } from "crypto";
 import { runCommand } from "./tools/shell";
 import { failureSignature, projectVerification } from "./verification";
+import { decideLoop, LoopConfig, LoopDecision } from "./loop-policy";
 
 /** Supplied by the caller, never generated or changed by a model tool. */
 export interface Verification {
@@ -76,6 +77,8 @@ export class Agent {
   private alwaysAllowed = new Set<string>();
   originalRequest = "";
   currentRequest = "";
+  /** Loop-adapter decision for the current turn (null = policy "never"). */
+  turnLoop: LoopDecision | null = null;
   private planNudged = false;
   /** One-shot per turn: reminded the model to CREATE a plan when it has not
    * yet engaged the plan tool but the loop is clearly multi-step. */
@@ -120,7 +123,9 @@ export class Agent {
     private interactive: boolean,
     /** Tool-call budget per user turn. Headless runs get a much larger one. */
     private maxSteps = 30,
-    private callerVerification?: Verification
+    private callerVerification?: Verification,
+    /** Per-turn loop-adapter policy (Strata loop_passes); see loop-policy.ts. */
+    private loopCfg: LoopConfig = { policy: "auto", passes: 2 }
   ) {
     this.verification = callerVerification;
     if (callerVerification && (!callerVerification.command.trim() || (callerVerification.maxAttempts !== undefined && (!Number.isSafeInteger(callerVerification.maxAttempts) || callerVerification.maxAttempts < 1)))) throw new Error("Verification needs a command and a positive attempt limit.");
@@ -346,6 +351,9 @@ export class Agent {
     const requestNote = attachments.length ? `${request} [attached: ${attachments.map((a) => a.name).join(", ")}]` : request;
     if (!this.originalRequest) this.originalRequest = requestNote;
     this.currentRequest = requestNote; // the task compaction must never lose
+    // One loop-adapter decision per turn; every model call in the tool loop
+    // of this turn reuses it (per-request fields on the wire).
+    this.turnLoop = decideLoop(requestNote, this.loopCfg);
     this.messages.push({
       role: "user",
       content: request + (rendered.text ? "\n\n" + rendered.text : "") + this.verificationInstruction(),
@@ -784,6 +792,9 @@ export class Agent {
         return await this.provider.chat(this.messages, this.tools, {
           signal,
           ...(actionOnly ? { effortOverride: "off" as const } : {}),
+          ...(this.turnLoop?.loopPasses !== undefined
+            ? { loopPasses: this.turnLoop.loopPasses, ...(this.turnLoop.loopDirectT1 ? { loopDirectT1: true } : {}) }
+            : {}),
           maxTokens: Math.min(this.provider.maxOutputTokens, this.contextBudget().reserve),
           onToken: (t) => { streamed = true; this.ui.token(t); },
           onThinking: (t) => { streamed = true; this.ui.thinking(t); },

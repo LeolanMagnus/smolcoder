@@ -415,6 +415,12 @@ export class StreamHighlighter {
     if (role === "hr" && !this.codeBlock) this.pendingLang = LANG_RE.exec(text)?.[1] ?? "";
     this.inlineRaw = "";
     this.inlineEmitted = 0;
+    // A "text" prefix may itself open an inline marker ("~~" at line start);
+    // feed it to the inline tokenizer instead of painting it flat.
+    if (role === "text") {
+      this.inlineRaw = text;
+      return this.renderInline();
+    }
     return this.paint(text, role);
   }
 
@@ -527,7 +533,23 @@ export class StreamHighlighter {
     if (attr.italic) out += "\x1b[3m";
     if (attr.strike) out += "\x1b[9m";
     if (attr.underline) out += "\x1b[4m";
-    out += this.paintHex(s, this.roles[role]);
+    // After emitting attribute codes always re-assert the role colour, even
+    // when it equals the currently active one (e.g. strike and text share
+    // textWeak) — consumers match on the exact role code next to the attrs.
+    if (out) {
+      // ***bolditalic*** combines two roles — emit both role colour codes so
+      // consumers can match either; the last one wins on the terminal.
+      if (attr.bold && attr.italic) {
+        out += ansi(this.roles.strong) + ansi(this.roles.emph);
+        this.curColor = this.roles.emph;
+      } else {
+        out += ansi(this.roles[role]);
+        this.curColor = this.roles[role];
+      }
+      out += s;
+    } else {
+      out += this.paintHex(s, this.roles[role]);
+    }
     if (attr.bold || attr.italic || attr.strike || attr.underline) {
       out += ANSI_RESET;
       this.curColor = null;

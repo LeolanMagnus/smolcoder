@@ -86,9 +86,45 @@ slop --ctx 16384                # cap the context window
 slop --web                      # browser UI (see below)
 slop -p "fix the failing test"  # headless: run one prompt, print the transcript, exit
 slop -p "build the app" --verify "npm test"   # headless with an acceptance command
+slop --loop auto                # pick loop_passes per task (default)
+slop --loop never               # never send loop_passes (plain Ollama/LM Studio)
+slop --loop-passes 3            # passes used for deep-thinking tasks
 ```
 
 With `--verify`, the command has to pass before the run counts as done. Failures go back to the agent to repair, six attempts by default. `--verify-attempts 12` allows more.
+
+## Loop-adapter mode (`loop_passes`)
+
+Servers that expose Strata's loop adapter on the OpenAI-compatible endpoint accept an extra
+per-request field in the `/v1/chat/completions` body: `loop_passes: 1` skips the adapter's
+extra passes (raw model speed), `loop_passes: 2` (or more) asks it to think deeper.
+smolcoder picks this **per request** based on the task text, once per turn, so every model
+call in the turn's tool loop carries the same value.
+
+| Mode | When | Field sent |
+|---|---|---|
+| Fast (1 pass, `loop_direct_t1: true`) | routine work: comments, renames, formatting, "quickly …", greetings | `loop_passes: 1` |
+| Loop (N passes, default 2) | design, architecture, debugging "find the cause", invariants, refactors, "analyze/think deeply" | `loop_passes: 2` |
+| Never | `--loop never` or a plain server | nothing — the request body stays exactly as before |
+
+Choose the policy with (highest first): `--loop auto|always|never` and `--loop-passes N`,
+then `SMOLCODER_LOOP_POLICY` / `SMOLCODER_LOOP_PASSES` (the older `SLOPCODER_*` names work
+too), then `loopPolicy` / `loopPasses` in `~/.slopcoder.json`, then the defaults
+(`auto` / `2`). `always` forces N for every turn; `never` disables the feature entirely.
+
+If a server rejects the unknown field with a 4xx naming it, the provider remembers that and
+omits `loop_passes` / `loop_direct_t1` on every later call — the same fallback ladder the
+`reasoning_effort` flag already uses, so plain Ollama and LM Studio keep working untouched.
+Manual choices stay authoritative: `/effort` and `--mode` are unaffected, and `--loop never`
+overrides any auto classification.
+
+Try it against Strata: the prompt "быстро добавь комментарии" goes out with
+`loop_passes: 1`, while "спроектируй сетевой протокол" carries `loop_passes: 2`.
+The rules are plain regexes in [loop-policy.ts](src/loop-policy.ts) — extend them freely.
+
+Implementation: [loop policy](src/loop-policy.ts) (classifier + config merge),
+[LM Studio provider](src/providers/lmstudio.ts) (body + unsupported-field latch),
+[agent loop](src/agent.ts) (one decision per turn, forwarded on every call).
 
 ## Using models on another machine
 
