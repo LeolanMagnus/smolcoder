@@ -114,14 +114,16 @@ export function buildToolSpecs(mode: Mode): ToolSpec[] {
     {
       name: "plan",
       description:
-        'Plan runnable increments, kept across compaction. Create: {"action":"set","steps":"wire entry point; run build; add movement and test"}. Finish current step: {"action":"done"} (or supply step). Save exact APIs, error and next edit before a long investigation: {"action":"checkpoint","text":"..."} (max 2000 chars, replaces current step notes). Append: {"action":"add","text":"..."}. Show: {"action":"show"}.',
+        'Plan runnable increments, kept across compaction. Create: {"action":"set","steps":"wire entry point; run build; add movement and test"}. Finish current step: {"action":"done"} (or step); with "verify" say how it was checked, with "next" name an off-checklist next action. Save exact APIs, error and next edit before a long investigation: {"action":"checkpoint","text":"..."} (max 2000 chars, replaces current step notes). Record what must outlive the step — an exact API or decision: {"action":"note","text":"..."}; a failed attempt not worth repeating: {"action":"error","text":"..."}. Append a step: {"action":"add","text":"..."}. Show: {"action":"show"}.',
       parameters: {
         type: "object",
         properties: {
-          action: { type: "string", enum: ["set", "done", "add", "show", "checkpoint"] },
+          action: { type: "string", enum: ["set", "done", "add", "show", "checkpoint", "note", "error"] },
           steps: { type: "string", description: 'The steps, one per line; semicolon lists also accepted (only for "set")' },
           step: { type: "number", description: 'Step number to mark done (optional, for "done")' },
-          text: { type: "string", description: 'Step to append or working checkpoint' },
+          text: { type: "string", description: 'Step to append, working checkpoint, or note/error text' },
+          verify: { type: "string", description: 'For "done": how the step was checked (command run, test that passed)' },
+          next: { type: "string", description: 'For "done": the following action when it is not the next step' },
         },
         required: ["action"],
       },
@@ -247,12 +249,18 @@ export async function executeTool(
         const action = args.action ?? (typeof args.steps === "string" ? "set" : undefined);
         if (action === "set") result = ctx.plan.set(typeof args.steps === "string" ? args.steps : "");
         else if (action === "done")
-          result = ctx.plan.markDone(args.step === undefined ? undefined : Number(args.step));
+          result = ctx.plan.markDone(
+            args.step === undefined ? undefined : Number(args.step),
+            typeof args.verify === "string" ? args.verify : undefined,
+            typeof args.next === "string" ? args.next : undefined
+          );
         else if (action === "add") result = ctx.plan.add(String(args.text ?? ""));
         else if (action === "checkpoint") result = ctx.plan.checkpoint(String(args.text ?? ""));
+        else if (action === "note") result = ctx.plan.addNote("finding", String(args.text ?? ""));
+        else if (action === "error") result = ctx.plan.addNote("error", String(args.text ?? ""));
         else if (action === "show") result = ctx.plan.modelView();
         else
-          return 'Error: action must be one of "set", "done", "add", "show", "checkpoint". Example: {"action": "done"}';
+          return 'Error: action must be one of "set", "done", "add", "show", "checkpoint", "note", "error". Example: {"action": "done"}';
         break;
       }
       case "skill": {

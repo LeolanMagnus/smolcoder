@@ -12,7 +12,7 @@ import { ContextManager } from "./context";
 import { detectAll, DetectedModel, resolveContextWindow } from "./detect";
 import { EventBus } from "./events";
 import { findModelsOnNetwork, FlowUI, manageHosts } from "./network";
-import { Plan, PLAN_CHECKPOINT_MAX_CHARS, PlanStep } from "./plan";
+import { Plan, PLAN_CHECKPOINT_MAX_CHARS, PLAN_NOTE_MAX_CHARS, PlanStep } from "./plan";
 import { buildSystemPrompt, loadAgentsMd } from "./prompt";
 import { LmStudioProvider } from "./providers/lmstudio";
 import { OllamaProvider } from "./providers/ollama";
@@ -351,6 +351,10 @@ export function relativeTime(ts: number): string {
 export interface SessionSnapshot {
   messages: Msg[]; // without the system message — rebuilt on restore
   plan: PlanStep[];
+  /** Durable note layers of the plan (see src/plan.ts). */
+  planFindings?: string[];
+  planErrors?: string[];
+  planNext?: string;
   filesTouched: string[];
   commandsRun: string[];
   originalRequest: string;
@@ -595,7 +599,15 @@ export class Session {
       tokensOut: this.agent.totalCompletionTokens,
       outcome: this.agent.outcome,
       lastError: this.agent.lastError,
-      plan: plan.exists ? { steps: plan.steps, current: plan.currentIndex } : null,
+      plan: plan.exists
+        ? {
+            steps: plan.steps,
+            current: plan.currentIndex,
+            next: plan.nextStep,
+            findings: plan.findings.length,
+            errors: plan.errors.length,
+          }
+        : null,
       skills: this.toolCtx.skillsLoaded.size ? [...this.toolCtx.skillsLoaded] : null,
       tasks: this.taskManager.runningSummary().length,
       workspace: this.workspace,
@@ -616,6 +628,9 @@ export class Session {
     return {
       messages: this.agent.messages.slice(1),
       plan: this.toolCtx.plan.steps.map((s) => ({ ...s })),
+      planFindings: [...this.toolCtx.plan.findings],
+      planErrors: [...this.toolCtx.plan.errors],
+      ...(this.toolCtx.plan.nextStep ? { planNext: this.toolCtx.plan.nextStep } : {}),
       filesTouched: [...this.toolCtx.filesTouched],
       commandsRun: [...this.toolCtx.commandsRun],
       originalRequest: this.agent.originalRequest,
@@ -643,6 +658,9 @@ export class Session {
     this.agent.restoreTranscript(s.messages ?? [], s.originalRequest ?? "", s.currentRequest ?? "");
     this.toolCtx.plan.steps = (s.plan ?? []).map((p) => ({ text: String(p.text), done: !!p.done,
       ...(typeof p.note === "string" ? { note: p.note.slice(0, PLAN_CHECKPOINT_MAX_CHARS) } : {}) }));
+    this.toolCtx.plan.findings = (s.planFindings ?? []).map((x) => String(x).slice(0, PLAN_NOTE_MAX_CHARS));
+    this.toolCtx.plan.errors = (s.planErrors ?? []).map((x) => String(x).slice(0, PLAN_NOTE_MAX_CHARS));
+    if (typeof s.planNext === "string") this.toolCtx.plan.nextStep = s.planNext;
     for (const f of s.filesTouched ?? []) this.toolCtx.filesTouched.add(f);
     this.toolCtx.commandsRun.push(...(s.commandsRun ?? []));
     this.restoreLoadedSkills();
@@ -697,8 +715,11 @@ export class Session {
             await this.setEffort(arg);
             break;
           case "plan":
-            if (toolCtx.plan.exists) ui.println(renderPlan(toolCtx.plan));
-            else ui.status("· no plan yet — the agent creates one when it starts a multi-step task");
+            if (toolCtx.plan.exists) {
+              ui.println(renderPlan(toolCtx.plan));
+              // Quiet failures the model cannot see: honest progress, not a gate.
+              for (const w of toolCtx.plan.diagnose()) ui.status(`· plan check: ${w}`);
+            } else ui.status("· no plan yet — the agent creates one when it starts a multi-step task");
             break;
           case "details":
             this.toolDetails = !this.toolDetails;

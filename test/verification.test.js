@@ -280,3 +280,38 @@ test('automatic repairs discover added checks and cannot bypass a required scrip
   await agent.runTurn('Implement');
   assert.equal(agent.outcome,'completed');assert.equal(agent.verificationResult.attempts,4);
 });
+
+test('investigation without action gets the checkpoint nudge naming plan note',async t=>{
+  let calls=0;
+  const {agent,workspace}=setup(t,async()=>{
+    calls++;
+    if(calls>6)return answer();
+    return {content:'',toolCalls:[{id:'r'+calls,name:'read_file',args:{path:'f'+calls+'.txt'}}]};
+  });
+  for(let i=1;i<=6;i++)fs.writeFileSync(path.join(workspace,`f${i}.txt`),'content '+i);
+  await agent.runTurn('Investigate');assert.equal(agent.outcome,'completed');
+  const nudges=agent.messages.filter(m=>m.role==='tool'&&String(m.content).includes('Investigation checkpoint'));
+  assert.equal(nudges.length,1,'once at four reads, not every read');
+  assert.match(String(nudges[0].content),/plan \{"action":"note"\}/);
+});
+
+test('a recorded finding satisfies the checkpoint; three identical failures land in plan errors',async t=>{
+  let calls=0;
+  const {agent,workspace}=setup(t,async messages=>{
+    calls++;
+    if(calls<=4)return {content:'',toolCalls:[{id:'r'+calls,name:'read_file',args:{path:'f'+calls+'.txt'}}]};
+    if(calls===5)return {content:'',toolCalls:[{id:'n',name:'plan',args:{action:'note',text:'API: read_file(path, ctx)'}}]};
+    if(calls===6)return {content:'',toolCalls:[{id:'r5',name:'read_file',args:{path:'f5.txt'}}]};
+    if(calls<=10)return {content:'',toolCalls:[{id:'f'+calls,name:'edit_file',args:{path:'nope.txt',old_text:'absent',new_text:'y'}}]};
+    return answer();
+  });
+  agent.toolCtx.plan.set('do the thing');
+  for(let i=1;i<=5;i++)fs.writeFileSync(path.join(workspace,`f${i}.txt`),'content '+i);
+  await agent.runTurn('Investigate');
+  // The note reset the counter: exactly one nudge across five reads.
+  assert.equal(agent.messages.filter(m=>m.role==='tool'&&String(m.content).includes('Investigation checkpoint')).length,1);
+  assert.deepEqual(agent.toolCtx.plan.findings, ['API: read_file(path, ctx)']);
+  // Three identical failures: the coach appears and the failure outlives compaction.
+  assert.equal(agent.toolCtx.plan.errors.length,1);
+  assert.match(agent.toolCtx.plan.errors[0],/^edit_file: /);
+});

@@ -81,7 +81,9 @@ export function renderPlan(plan: Plan, indent = "  "): string {
   const rows = plan.steps.map((s, i) => {
     if (s.done) {
       const took = s.durationMs !== undefined ? ` ${c.dim("· " + fmtDuration(s.durationMs))}` : "";
-      return `${indent}${c.dim("✔ " + s.text)}${took}`;
+      // An unchecked ✔ is honest about being unchecked.
+      const check = s.verify ? c.dim(" · ✓ checked") : c.yellow(" · unchecked");
+      return `${indent}${c.dim("✔ " + s.text)}${took}${check}`;
     }
     if (i === cur) return `${indent}${c.cyan("▶ " + s.text)}`;
     return `${indent}${c.gray("○ " + s.text)}`;

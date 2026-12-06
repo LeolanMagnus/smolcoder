@@ -612,6 +612,9 @@ export class Agent {
               if (call.name === "plan") {
                 sincePlanUpdate = 0;
                 if (!output.startsWith("Error") && ["set", "done", "add"].includes(String(call.args?.action))) this.planNudged = false;
+                // A recorded finding satisfies the investigation checkpoint, so
+                // the model is not nagged twice for the same inspection run.
+                if (!output.startsWith("Error") && ["note", "checkpoint", "error"].includes(String(call.args?.action))) readsSinceAction = 0;
               } else if (plan.exists && plan.currentIndex >= 0 && ++sincePlanUpdate >= 4) {
                 sincePlanUpdate = 0;
                 const cur = plan.steps[plan.currentIndex];
@@ -630,11 +633,25 @@ export class Agent {
           repeats = key === repeatKey ? repeats + 1 : 1;
           repeatKey = key;
           failedCalls = output.startsWith("Error") ? failedCalls + 1 : 0;
-          if (repeats === 3 || failedCalls === 3) output += "\n[Repeated attempts are not making progress. Inspect the error or relevant file and change your approach before trying again.]";
+          if (repeats === 3 || failedCalls === 3) {
+            // The coaching line dies with compaction; the failed attempt must
+            // outlive it, or the same broken edit gets retried after a
+            // compaction. Only when a plan exists — no plan, no note layer.
+            // Record before appending the coaching text: the signature should
+            // be the failure itself.
+            if (this.toolCtx.plan.exists) this.toolCtx.plan.addNote("error", `${call.name}: ${failureSignature(output).slice(0, 160)}`);
+            output += "\n[Repeated attempts are not making progress. Inspect the error or relevant file and change your approach before trying again.]";
+          }
           let readRepeats = 0;
           let readKey = "";
           if (["read_file", "search", "list_files", "web_fetch"].includes(call.name) && !output.startsWith("Error")) {
-            if (++readsSinceAction % 12 === 0 && this.mode !== "plan") output += "\n[Investigation checkpoint: record the exact APIs, unresolved error and next small edit with plan checkpoint. Then make and verify that edit before inspecting more modules.]";
+            readsSinceAction++;
+            // One checkpoint per investigation streak: after four reads the
+            // model is told to record what it found and act; the counter only
+            // resets when it does (a note/checkpoint or a write).
+            if (readsSinceAction === 4 && this.mode !== "plan") {
+              output += "\n[Investigation checkpoint: record the exact APIs, unresolved error and next small edit with plan {\"action\":\"note\"}. Then make and verify that edit before inspecting more modules.]";
+            }
             // Match both the request and file/output contents: rereading an
             // edited file or a different line range is legitimate progress.
             readKey = createHash("sha256").update(call.name + JSON.stringify(call.args) + (observedOutput ?? output)).digest("hex");
@@ -720,6 +737,16 @@ export class Agent {
               role: "user",
               content: `[${what} produced by a tool ${turnImages.length === 1 ? "was" : "were"} saved under .slopcoder/mcp/ in the workspace, but this model cannot view images.]`,
             });
+            // The transcript line gets compacted away and the path with it —
+            // the numbers and stack traces in a screenshot then vanish for
+            // good. Keep the path in the durable notes so a text extraction
+            // (OCR tool, reading an embedded log) stays reachable. Only the
+            // first few: a screenshot-heavy session would otherwise crowd the
+            // note budget out of real findings.
+            const unrecorded = turnImages.filter((img) => !this.toolCtx.plan.findings.some((f) => f.startsWith(`image: ${img.path} `)));
+            if (this.toolCtx.plan.findings.filter((f) => f.startsWith("image: ")).length < 3)
+              for (const img of unrecorded.slice(0, 3))
+                this.toolCtx.plan.addNote("finding", `image: ${img.path} — this model cannot view images; extract its text content (numbers, errors) before continuing`);
           }
           turnImages.length = 0;
         }
