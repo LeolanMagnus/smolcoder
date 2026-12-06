@@ -1,6 +1,6 @@
 {
   "name": "slopcoder",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "description": "A slop, zero-config CLI coding agent for local models (Ollama & LM Studio). It just works.",
   "keywords": [
     "cli",
